@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+
+PACTL = os.environ.get("RECLAIM_PACTL", "pactl")
+STATE = os.path.expanduser(os.environ.get("RECLAIM_STATE", "~/.local/state/lazure-settings"))
+KNOWN = os.path.join(STATE, "bt-headphones")
+MANUAL = os.path.join(STATE, "bt-headphones-off")
+PAUSED = os.path.join(STATE, "bt-paused-players")
+WINDOW = 4 * 3600
+RETRY = 45
+QUIET = ("pw-play", "paplay", "canberra-gtk-play", "qs", "quickshell", "notify-send")
+QUIET_ROLES = ("event", "notification", "a11y", "test")
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+def pactl(*a, timeout=6):
+    try:
+        return subprocess.run([PACTL, *a], capture_output=True, text=True, timeout=timeout).stdout
+    except (subprocess.TimeoutExpired, OSError):
+        return ""
+
+def pactl_json(*a):
+    try:
+        return json.loads(pactl("-f", "json", *a) or "[]")
+    except ValueError:
+        return []
+
+def to_mac(card):
+    return card.split(".", 1)[1].replace("_", ":") if "." in card else ""
+
+def bt_cards():
+    out = {}
+    for c in pactl_json("list", "cards"):
+        n = c.get("name", "")
+        if n.startswith("bluez_card."):
+            p = c.get("properties", {})
+            out[to_mac(n)] = {"card": n, "name": p.get("device.description") or "Headphones",
+                              "profile": c.get("active_profile", "")}
+    return out
+
+def known():
+    try:
+        rows = [l.split("\t", 1) for l in open(KNOWN).read().splitlines() if "\t" in l]
+        return [(m, n) for m, n in rows]
+    except OSError:
+        return []
+
+def remember(cards):
+    if not cards:
+        return
+    rows = [(m, c["name"]) for m, c in cards.items()]
+    rows += [r for r in known() if r[0] not in cards]
+    os.makedirs(STATE, exist_ok=True)
+    tmp = KNOWN + ".tmp"
+    with open(tmp, "w") as f:
+        f.write("".join(f"{m}\t{n}\n" for m, n in rows[:4]))
+    os.replace(tmp, KNOWN)
+
+def manual_off_since(t):
+    try:
+        return os.path.getmtime(MANUAL) >= t - 2
+    except OSError:
+        return False
+
+def sink_for(mac):
+    key = "bluez_output." + mac.replace(":", "_")
+    for line in pactl("list", "short", "sinks").splitlines():
+        f = line.split("\t")
+        if len(f) > 1 and f[1].startswith(key):
+            return f[1]
+    return None
+
+def use_here(mac, quiet=False):
+    cards = bt_cards()
+    t0 = time.time()
+    log("reclaim", mac, "card present" if mac in cards else "not connected, connecting")
+    if mac not in cards:
+        r = subprocess.run(["bluetoothctl", "--timeout", "12", "connect", mac], capture_output=True, text=True, timeout=20)
+        log("bluetoothctl connect:", (r.stdout.strip().splitlines() or [""])[-1], f"({time.time() - t0:.1f}s)")
+        for _ in range(16):
+            time.sleep(0.5)
+            cards = bt_cards()
+            if mac in cards:
+                break
+        else:
+            log("no card after connect", f"({time.time() - t0:.1f}s)")
+            if not quiet:
+                notify(dict(known()).get(mac, "Headphones"), "Not nearby, or in use by another device")
+            return False
+    c = cards[mac]
+    if c["profile"] in ("off", ""):
+        for p in ("a2dp-sink", "a2dp-sink-aac", "a2dp-sink-sbc_xq", "a2dp-sink-sbc"):
+            pactl("set-card-profile", c["card"], p)
+            time.sleep(0.4)
+            if sink_for(mac):
+                break
+    sink = None
+    for _ in range(10):
+        sink = sink_for(mac)
+        if sink:
+            break
+        time.sleep(0.4)
+    if not sink:
+        log("no sink, profile", cards[mac]["profile"], f"({time.time() - t0:.1f}s)")
+        if not quiet:
+            notify(c["name"], "Connected, but no audio output appeared")
+        return False
+    log("using", sink, f"({time.time() - t0:.1f}s)")
+    pactl("set-default-sink", sink)
+    for line in pactl("list", "short", "sink-inputs").splitlines():
+        sid = line.split("\t", 1)[0]
+        if sid.isdigit():
+            pactl("move-sink-input", sid, sink)
+    try:
+        os.remove(MANUAL)
+    except OSError:
+        pass
+    return True
+
+def notify(title, body):
+    subprocess.run(["notify-send", "-a", "Sound", "-i", "audio-headphones", title, body], capture_output=True)
+
+def stream_info(idx=None):
+    out = {}
+    for s in pactl_json("list", "sink-inputs"):
+        p = s.get("properties", {})
+        binary = (p.get("application.process.binary") or "").lower()
+        app = (p.get("application.name") or "").lower()
+        quiet = binary in QUIET or app in QUIET or (p.get("media.role") or "").lower() in QUIET_ROLES
+        out[s.get("index")] = {"quiet": quiet, "corked": bool(s.get("corked")), "app": app or binary}
+    return out if idx is None else out.get(idx)
+
+def playerctl(*a):
+    try:
+        return subprocess.run(["playerctl", *a], capture_output=True, text=True, timeout=4).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+def pause_all():
+    names = [l.rsplit(" ", 1)[0] for l in playerctl("--all-players", "status", "--format", "{{playerInstance}} {{status}}").splitlines()
+             if l.endswith(" Playing")]
+    for n in names:
+        playerctl("-p", n, "pause")
+    os.makedirs(STATE, exist_ok=True)
+    with open(PAUSED, "w") as f:
+        json.dump({"t": time.time(), "players": names}, f)
+
+def resume_paused():
+    try:
+        d = json.load(open(PAUSED))
+        os.remove(PAUSED)
+    except (OSError, ValueError):
+        return
+    if time.time() - d.get("t", 0) > 900:
+        return
+    for n in d.get("players", []):
+        playerctl("-p", n, "play")
+    log("resumed", ", ".join(d.get("players", [])))
+
+def watch():
+    cards = bt_cards()
+    remember(cards)
+    present = set(cards)
+    lost = {}
+    tried = {}
+    corked = {i: v["corked"] for i, v in stream_info().items()}
+    busy = threading.Lock()
+
+    def attempt(reason, retry):
+        now = time.time()
+        try:
+            os.remove(PAUSED)
+        except OSError:
+            pass
+        log(reason, "while away:", ", ".join(lost))
+        for m, t in list(lost.items()):
+            if now - t > WINDOW:
+                lost.pop(m)
+                continue
+            if manual_off_since(t) or now - tried.get(m, 0) < retry or busy.locked():
+                log("skip", m, "manual" if manual_off_since(t) else "retry-wait" if now - tried.get(m, 0) < retry else "busy")
+                continue
+            tried[m] = now
+
+            def run(mac=m):
+                with busy:
+                    if use_here(mac, quiet=True):
+                        lost.pop(mac, None)
+            threading.Thread(target=run, daemon=True).start()
+            break
+
+    proc = subprocess.Popen([PACTL, "subscribe"], stdout=subprocess.PIPE, text=True)
+    for line in proc.stdout:
+        if " on card " in line:
+            cards = bt_cards()
+            remember(cards)
+            cur = set(cards)
+            now = time.time()
+            gone = present - cur
+            for m in gone:
+                lost[m] = now
+                log("lost", m, dict(known()).get(m, ""))
+            for m in cur - present:
+                lost.pop(m, None)
+                tried.pop(m, None)
+                log("back", m, cards[m]["profile"])
+            present = cur
+            if gone and not manual_off_since(now):
+                for m in gone:
+                    try:
+                        subprocess.run(["lazure-ipc", "airpods", "lost", m], capture_output=True, timeout=5)
+                    except (OSError, subprocess.TimeoutExpired):
+                        pass
+                time.sleep(0.3)
+                playing = [v["app"] for v in stream_info().values() if not v["quiet"] and not v["corked"]]
+                if playing:
+                    log("pausing", ", ".join(playing))
+                    pause_all()
+        elif "on sink-input #" in line:
+            try:
+                idx = int(line.rsplit("#", 1)[1])
+            except ValueError:
+                continue
+            if "'remove'" in line:
+                corked.pop(idx, None)
+                continue
+            new = "'new'" in line
+            if new:
+                time.sleep(0.2)
+            info = stream_info(idx)
+            if info is None:
+                continue
+            was = corked.get(idx, True)
+            corked[idx] = info["corked"]
+            if not lost or info["quiet"] or info["corked"]:
+                continue
+            if new:
+                attempt("playback started", RETRY)
+            elif was:
+                attempt("playback resumed", 6)
+    return proc.wait()
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "now"
+    if cmd == "watch":
+        sys.exit(watch())
+    if cmd == "off":
+        os.makedirs(STATE, exist_ok=True)
+        open(MANUAL, "w").close()
+        return
+    k = known()
+    mac = sys.argv[2] if len(sys.argv) > 2 else (k[0][0] if k else None)
+    if not mac:
+        notify("Headphones", "No Bluetooth headphones have been used with this computer yet")
+        sys.exit(1)
+    ok = use_here(mac)
+    if ok:
+        resume_paused()
+    sys.exit(0 if ok else 1)
+
+if __name__ == "__main__":
+    main()

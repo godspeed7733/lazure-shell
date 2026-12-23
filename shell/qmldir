@@ -1,0 +1,155 @@
+singleton Theme 1.0 Theme.qml
+Glass 1.0 Glass.qml
+Icon 1.0 Icon.qml
+IconGlass 1.0 IconGlass.qml
+Toggle 1.0 Toggle.qml
+PageHeader 1.0 PageHeader.qml
+ListRow 1.0 ListRow.qml
+FooterButton 1.0 FooterButton.qml
+Pill 1.0 Pill.qml
+singleton DesktopState 1.0 DesktopState.qml
+DesktopIconsMirror 1.0 DesktopIconsMirror.qml
+SmallTile 1.0 SmallTile.qml
+TimerWidget 1.0 TimerWidget.qml
+singleton PhotoLib 1.0 PhotoLib.qml
+PhotosWidget 1.0 PhotosWidget.qml
+Slide 1.0 Slide.qml
+Player 1.0 Player.qml
+WifiPage 1.0 WifiPage.qml
+BluetoothPage 1.0 BluetoothPage.qml
+ControlCenter 1.0 ControlCenter.qml
+Spotlight 1.0 Spotlight.qml
+EmojiPicker 1.0 EmojiPicker.qml
+SettingsGroup 1.0 SettingsGroup.qml
+SettingsRow 1.0 SettingsRow.qml
+SettingsButton 1.0 SettingsButton.qml
+SettingsSlider 1.0 SettingsSlider.qml
+HueSlider 1.0 HueSlider.qml
+SettingsPage 1.0 SettingsPage.qml
+SettingsBadge 1.0 SettingsBadge.qml
+SettingsHero 1.0 SettingsHero.qml
+SettingsPopup 1.0 SettingsPopup.qml
+SettingsToggle 1.0 SettingsToggle.qml
+WifiSettings 1.0 WifiSettings.qml
+WallThumb 1.0 WallThumb.qml
+SettingsApp 1.0 SettingsApp.qml
+DockItem 1.0 DockItem.qml
+Dock 1.0 Dock.qml
+MissionControl 1.0 MissionControl.qml
+Switcher 1.0 Switcher.qml
+Launchpad 1.0 Launchpad.qml
+CornerZone 1.0 CornerZone.qml
+HotCorners 1.0 HotCorners.qml
+NotificationCenter 1.0 NotificationCenter.qml
+TopBar 1.0 TopBar.qml
+WinLights 1.0 WinLights.qml
+BtPair 1.0 BtPair.qml
+OSD 1.0 OSD.qml
+Screenshot 1.0 Screenshot.qml
+Lock 1.0 Lock.qml
+Backdrop 1.0 Backdrop.qml
+Widgets 1.0 Widgets.qml
+ClockFace 1.0 ClockFace.qml
+PlayerCard 1.0 PlayerCard.qml
+CalendarApp 1.0 CalendarApp.qml
+CalendarIcon 1.0 CalendarIcon.qml
+MiniMonth 1.0 MiniMonth.qml
+WindowBackdrop 1.0 WindowBackdrop.qml
+WindowCapture 1.0 WindowCapture.qml
+AppWin 1.0 AppWin.qml
+MacBtn 1.0 MacBtn.qml
+MacField 1.0 MacField.qml
+Calculator 1.0 Calculator.qml
+NotesApp 1.0 NotesApp.qml
+MessagesApp 1.0 MessagesApp.qml
+RemindersApp 1.0 RemindersApp.qml
+ClockApp 1.0 ClockApp.qml
+WeatherApp 1.0 WeatherApp.qml
+ActivityMonitor 1.0 ActivityMonitor.qml
+PreviewApp 1.0 PreviewApp.qml
+FilesApp 1.0 FilesApp.qml
+AboutApp 1.0 AboutApp.qml
+AboutComputer 1.0 AboutComputer.qml
+MixerPage 1.0 MixerPage.qml
+AirPods 1.0 AirPods.qml
+LockPlayer 1.0 LockPlayer.qml
+LockPlayerBg 1.0 LockPlayerBg.qml
+GameMode 1.0 GameMode.qml
+Notch 1.0 Notch.qml
+Genie 1.0 Genie.qml
+Arrange 1.0 Arrange.qml
+RecordPage 1.0 RecordPage.qml
+IconTint 1.0 IconTint.qml
+RollClock 1.0 RollClock.qml
+GlassKnob 1.0 GlassKnob.qml
+FolderIcon 1.0 FolderIcon.qml
+GlassText 1.0 GlassText.qml
+StoreIcon 1.0 StoreIcon.qml
+StoreGet 1.0 StoreGet.qml
+StoreTile 1.0 StoreTile.qml
+StoreDiscover 1.0 StoreDiscover.qml
+StoreGrid 1.0 StoreGrid.qml
+StoreInstalled 1.0 StoreInstalled.qml
+StoreDetail 1.0 StoreDetail.qml
+StoreView 1.0 StoreView.qml
+StoreApp 1.0 StoreApp.qml
+singleton Picker 1.0 Picker.qml
+PickerView 1.0 PickerView.qml
+FileGlyph 1.0 FileGlyph.qml
+SideItem 1.0 SideItem.qml
+IconBtn 1.0 IconBtn.qml
+Capsule 1.0 Capsule.qml
+Segmented 1.0 Segmented.qml
+PhotosApp 1.0 PhotosApp.qml
+PhotosView 1.0 PhotosView.qml
+PhotosGrid 1.0 PhotosGrid.qml
+PhotosViewer 1.0 PhotosViewer.qml
+PreviewView 1.0 PreviewView.qml
+PdfPage 1.0 PdfPage.qml
+PickerWindow 1.0 PickerWindow.qml
+NotchBody 1.0 NotchBody.qml
+singleton Tr 1.0 Tr.qml
+singleton Focus 1.0 Focus.qml
+singleton Backups 1.0 Backups.qml
+singleton ScreenTime 1.0 ScreenTime.qml
+singleton Phone 1.0 Phone.qml
+singleton MenuPins 1.0 MenuPins.qml
+PhonePage 1.0 PhonePage.qml
+ScreenTimeView 1.0 ScreenTimeView.qml
+ScreenTimeLimit 1.0 ScreenTimeLimit.qml
+BackupsApp 1.0 BackupsApp.qml
+FocusPage 1.0 FocusPage.qml
+singleton QuickLook 1.0 QuickLook.qml
+QuickLookWindow 1.0 QuickLookWindow.qml
+BatteryPage 1.0 BatteryPage.qml
+SoundPage 1.0 SoundPage.qml
+DesktopIcons 1.0 DesktopIcons.qml
+WidgetGallery 1.0 WidgetGallery.qml
+WidgetCard 1.0 WidgetCard.qml
+WidgetEdit 1.0 WidgetEdit.qml
+WidgetGhost 1.0 WidgetGhost.qml
+WidgetCarry 1.0 WidgetCarry.qml
+singleton TimerState 1.0 TimerState.qml
+WidgetPreview 1.0 WidgetPreview.qml
+TrafficLights 1.0 TrafficLights.qml
+TrashWatch 1.0 TrashWatch.qml
+BluetoothSettings 1.0 BluetoothSettings.qml
+Sori 1.0 Sori.qml
+SoriSettings 1.0 SoriSettings.qml
+CursorShake 1.0 CursorShake.qml
+ControlGallery 1.0 ControlGallery.qml
+PowerDialog 1.0 PowerDialog.qml
+LazDrop 1.0 LazDrop.qml
+LazDropCard 1.0 LazDropCard.qml
+CardBtn 1.0 CardBtn.qml
+ProgressRing 1.0 ProgressRing.qml
+Welcome 1.0 Welcome.qml
+singleton LocalIpc 1.0 LocalIpc.qml
+singleton Stage 1.0 Stage.qml
+StageStrip 1.0 StageStrip.qml
+singleton WinCap 1.0 WinCap.qml
+BarBlur 1.0 BarBlur.qml
+FeatherBlur 1.0 FeatherBlur.qml
+singleton NotifFeed 1.0 NotifFeed.qml
+LockClock 1.0 LockClock.qml
+LockNotifs 1.0 LockNotifs.qml

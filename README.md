@@ -1,0 +1,133 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" width="140" alt="Lazure Shell logo">
+  </picture>
+</p>
+
+<h1 align="center">Lazure Shell</h1>
+
+<p align="center">A liquid glass desktop shell for Hyprland on NixOS, built with Quickshell.</p>
+
+<p align="center"><img src="docs/settings.png" width="620" alt="System Settings in dark mode"></p>
+
+## What is in it
+
+- **Desktop:** menu bar with app menus, Dock with minimise animation, notch, Control Center, Notification Center, desktop icons and widgets, Mission Control, Stage Manager, Spotlight search, lock screen
+- **Apps:** Files, Photos, Preview, Calendar, Notes, Reminders, Clock, Weather, Calculator, Messages, Activity Monitor, Store (Flathub), Browser, System Settings
+- **Phones and headphones:** LazDrop (works with LocalSend), KDE Connect, AirPods battery and pairing window, iPhone screen mirroring
+- **Glass:** refraction, highlights and continuous corners are drawn by shaders, and stay readable on light and dark wallpapers
+- **Languages:** English, German, French, Hungarian
+
+## Install
+
+You need NixOS with flakes and Home Manager. Add the input to your `flake.nix`:
+
+```nix
+inputs.lazure-shell = {
+  url = "github:godspeed7733/lazure-shell";
+  inputs.nixpkgs.follows = "nixpkgs";
+  inputs.home-manager.follows = "home-manager";
+};
+```
+
+Import the NixOS module and enable it:
+
+```nix
+imports = [ inputs.lazure-shell.nixosModules.default ];
+
+programs.lazure-shell = {
+  enable = true;
+  users = [ "alice" ];
+  openFirewall = true;
+};
+```
+
+Then the Home Manager module for your user:
+
+```nix
+imports = [ inputs.lazure-shell.homeManagerModules.default ];
+
+programs.lazure-shell = {
+  enable = true;
+  keyboardLayout = "us";
+};
+```
+
+Rebuild, log out, and choose Hyprland on the login screen. A complete configuration is in [`example/configuration.nix`](example/configuration.nix).
+
+The shell was developed against the nixpkgs revision in `flake.lock`. Leave out the `follows` lines if a newer Quickshell or Hyprland causes trouble.
+
+### Options
+
+Home Manager, under `programs.lazure-shell`:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `hyprland.enable` | `true` | Shortcuts, window rules, blur and animations |
+| `keyboardLayout` | `"us"` | Hyprland keyboard layout |
+| `terminal` | `"kitty"` | Command for <kbd>Ctrl</kbd> <kbd>Super</kbd> <kbd>T</kbd> |
+| `superKeys.enable` | `true` | <kbd>Super</kbd> <kbd>C</kbd>, <kbd>Super</kbd> <kbd>V</kbd> and similar shortcuts in apps |
+| `kdeconnect.enable` | `true` | Phone page |
+| `theme.enable` | `true` | WhiteSur GTK theme, icons and cursors |
+| `defaultApps.enable` | `true` | Open folders, media and PDF files with the built-in apps |
+
+NixOS, under `programs.lazure-shell`:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `users` | `[ ]` | Users who may use the Super shortcuts. Membership of the `input` group lets their programs read all keyboard input. |
+| `openFirewall` | `false` | Opens port 53317 for LazDrop |
+| `kdeconnect.enable` | `true` | Installs KDE Connect and opens its ports |
+| `screenMirroring.enable` | `false` | AirPlay receiver for iPhone screen mirroring |
+
+## Your own fonts and icons
+
+**Fonts:** open System Settings → Appearance → System Font and add a `.ttf`, `.otf` or `.ttc` file. In a terminal:
+
+```
+lazure-font add MyFont.ttf
+lazure-font set "My Font"
+```
+
+**Icons:** copy an image into `~/.local/share/lazure-icons/import/`. It is converted and used straight away. Accepted formats are `.icns`, `.png`, `.svg`, `.ico`, `.jpg` and `.webp`.
+
+The file name decides which app gets the icon:
+
+- Built-in apps: `files`, `settings`, `calendar`, `calculator`, `notes`, `reminders`, `clock`, `weather`, `activity`, `preview`, `photos`, `browser`, `store`, `messages`, `trash`, `trash-full`
+- Other apps: the app's icon name, for example `firefox.png` or `discord.icns`
+
+To go back to the original icon, delete the file from `~/.local/share/lazure-icons/`.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| <kbd>Super</kbd> <kbd>Space</kbd> | Spotlight |
+| <kbd>Super</kbd> <kbd>Tab</kbd> | Switch apps |
+| <kbd>Super</kbd> <kbd>Q</kbd> / <kbd>M</kbd> / <kbd>H</kbd> | Close, minimise, hide |
+| <kbd>Ctrl</kbd> <kbd>↑</kbd> | Mission Control |
+| <kbd>Ctrl</kbd> <kbd>←</kbd> / <kbd>→</kbd> | Change workspace |
+| <kbd>Ctrl</kbd> <kbd>Super</kbd> + arrows | Snap the window to half the screen |
+| <kbd>Ctrl</kbd> <kbd>Super</kbd> + drag | Move the window |
+| <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>3</kbd> / <kbd>4</kbd> / <kbd>5</kbd> | Screenshots |
+| <kbd>Ctrl</kbd> <kbd>Super</kbd> <kbd>Space</kbd> | Emoji |
+| <kbd>Ctrl</kbd> <kbd>Super</kbd> <kbd>T</kbd> | Terminal |
+| <kbd>Ctrl</kbd> <kbd>Super</kbd> <kbd>Q</kbd> | Lock |
+
+## Troubleshooting
+
+```
+systemctl --user restart lazure-shell
+journalctl --user -u lazure-shell -n 50 --no-pager
+```
+
+## Online services
+
+Some features contact the internet: weather (Open-Meteo), lyrics (LRCLIB, which receives the title and artist of the song that is playing), currency rates (Frankfurter), definitions (Wiktionary) and the Store (Flathub). The Sori voice assistant is off by default. It recognises speech on your computer, and only sends questions to the Anthropic API if you enter your own key.
+
+## Licence
+
+[GPL-3.0](LICENSE). Adapted code is listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Lazure Shell is an independent project and is not affiliated with or endorsed by Apple Inc. AirPods, AirPlay, iPhone, iPad and macOS are trademarks of Apple Inc. No Apple icons, fonts, sounds or wallpapers are included.

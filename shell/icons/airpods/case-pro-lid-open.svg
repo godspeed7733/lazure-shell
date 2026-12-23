@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 32">
+  <defs>
+    <linearGradient id="o" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9ccd3"/><stop offset=".2" stop-color="#eceef1"/><stop offset=".55" stop-color="#f6f7f9"/><stop offset=".85" stop-color="#e2e4e9"/><stop offset="1" stop-color="#bdc0c8"/></linearGradient>
+    <linearGradient id="i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3d6dc"/><stop offset="1" stop-color="#a4a8b2"/></linearGradient>
+    <radialGradient id="w" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#8d929d"/><stop offset="1" stop-color="#c0c3cb"/></radialGradient>
+    <linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8c919b"/><stop offset=".5" stop-color="#e4e6ea"/><stop offset="1" stop-color="#8c919b"/></linearGradient>
+  </defs>
+  <path d="M3 32 L3 24 C3 11 13 2 30 2 L62 2 C79 2 89 11 89 24 L89 32 Z" fill="url(#o)" stroke="#b1b5bd" stroke-width=".6"/>
+  <path d="M7.5 32 L7.5 24.5 C7.5 14 16 6.5 31 6.5 L61 6.5 C76 6.5 84.5 14 84.5 24.5 L84.5 32 Z" fill="url(#i)"/>
+  <ellipse cx="29" cy="21" rx="12.5" ry="9.5" fill="url(#w)"/><ellipse cx="63" cy="21" rx="12.5" ry="9.5" fill="url(#w)"/><rect x="33" y="29.4" width="26" height="2.6" rx="1.1" fill="url(#h)"/>
+</svg>

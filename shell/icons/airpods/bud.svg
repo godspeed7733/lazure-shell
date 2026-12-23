@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 120">
+  <defs>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d9dbe1"/><stop offset=".35" stop-color="#ffffff"/><stop offset=".7" stop-color="#f3f4f7"/><stop offset="1" stop-color="#c8cbd2"/>
+    </linearGradient>
+    <radialGradient id="head" cx=".62" cy=".3" r=".78">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f4f5f8"/><stop offset="1" stop-color="#cfd2d9"/>
+    </radialGradient>
+    <radialGradient id="mesh" cx=".45" cy=".4" r=".7">
+      <stop offset="0" stop-color="#4a4d55"/><stop offset="1" stop-color="#1d1f24"/>
+    </radialGradient>
+    <linearGradient id="tip" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9ea3ad"/><stop offset=".45" stop-color="#e6e8ec"/><stop offset="1" stop-color="#8f949e"/>
+    </linearGradient>
+  </defs>
+  <path d="M28 44 C30 43.5 38.5 43.5 40.4 45 L44 108.5 C44.3 113.8 41.6 116.2 38 116.2 C34.4 116.2 31.8 113.9 31.6 109 Z" fill="url(#stem)" stroke="#b9bcc4" stroke-width=".6"/>
+  <path d="M31.7 109.4 C31.9 113.9 34.4 116.2 38 116.2 C41.6 116.2 44.2 113.8 44 109.3 C40.1 110.7 35.6 110.8 31.7 109.4 Z" fill="url(#tip)"/>
+  <g transform="rotate(-14 27 31)">
+    <ellipse cx="27" cy="31" rx="21.5" ry="24" fill="url(#head)" stroke="#bfc2ca" stroke-width=".7"/>
+    <ellipse cx="14.5" cy="35" rx="7.2" ry="9.6" fill="url(#mesh)"/>
+    <ellipse cx="13.2" cy="32" rx="2.6" ry="3.2" fill="#ffffff" opacity=".12"/>
+    <ellipse cx="30" cy="14.5" rx="2.4" ry="1.7" fill="#2a2c31" opacity=".75"/>
+    <ellipse cx="33" cy="20" rx="8" ry="5.5" fill="#ffffff" opacity=".7"/>
+  </g>
+  <path d="M28 41 C31 47 37 47 39.6 44.5 L39 50 C36 52 31.5 51.5 29.6 49 Z" fill="#eceef2" opacity=".9"/>
+</svg>
