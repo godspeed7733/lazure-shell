@@ -9,14 +9,30 @@
 
 <p align="center">A liquid glass desktop shell for Hyprland on NixOS, built with Quickshell.</p>
 
-<p align="center"><img src="docs/settings.png" width="620" alt="System Settings in dark mode"></p>
+<p align="center"><img src="docs/desktop.webp" alt="Desktop with the menu bar, widgets, Control Center and Dock"></p>
+
+## Lazure Glass
+
+Panels and widgets bend the wallpaper and the windows behind them.
+
+<p align="center"><img src="docs/glass.webp" alt="Calendar and system widgets refracting a colourful wallpaper"></p>
+
+## Dock
+
+<p align="center"><img src="docs/dock.webp" alt="The Dock with app icons, the Downloads folder and the Trash"></p>
+
+## More pictures
+
+| Spotlight | Files | Lock screen |
+| --- | --- | --- |
+| <img src="docs/spotlight.webp" alt="Spotlight search field over the desktop"> | <img src="docs/files.webp" alt="Files window showing the home folder"> | <img src="docs/lock.webp" alt="Lock screen with a glass clock"> |
 
 ## What is in it
 
 - **Desktop:** menu bar with app menus, Dock with minimise animation, notch, Control Center, Notification Center, desktop icons and widgets, Mission Control, Stage Manager, Spotlight search, lock screen
 - **Apps:** Files, Photos, Preview, Calendar, Notes, Reminders, Clock, Weather, Calculator, Messages, Activity Monitor, Store (Flathub), Browser, System Settings
 - **Phones and headphones:** LazDrop (works with LocalSend), KDE Connect, AirPods battery and pairing window, iPhone screen mirroring
-- **Glass:** refraction, highlights and continuous corners are drawn by shaders, and stay readable on light and dark wallpapers
+- **Lazure Glass:** refraction, highlights and continuous corners are drawn by shaders, and stay readable on light and dark wallpapers
 - **Languages:** English, German, French, Hungarian
 
 ## Install

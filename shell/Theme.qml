@@ -60,7 +60,7 @@ Singleton {
     property string accentKey: "blue"
     property string highlightKey: "auto"
     property string folderKey: "auto"
-    property bool refractWin: false
+    property bool refractWin: true
 
     property bool reduceMotion: false
     property bool reduceTransparency: false
@@ -85,7 +85,7 @@ Singleton {
     property real iconBright: 0.5
     readonly property bool iconTinted: iconStyle === "dark" || iconStyle === "tinted" || iconStyle === "clear"
     property bool refraction: true
-    property bool refractFull: false
+    property bool refractFull: true
     property string wallChosen: ""
     property string wallApplied: ""
     readonly property string wallpaperPath: wallApplied !== "" ? wallApplied : wallChosen
@@ -141,9 +141,9 @@ Singleton {
             const ibr = t.match(/^icon_bright=(\d+)/m)
             iconBright = ibr ? Math.max(0, Math.min(100, parseInt(ibr[1]))) / 100 : 0.5
             const rf = t.match(/^refract_full=(\w+)/m)
-            refractFull = !!(rf && rf[1] === "on")
+            refractFull = !rf || rf[1] === "on"
             const rw = t.match(/^refract_win=(\w+)/m)
-            refractWin = !!(rw && rw[1] === "on")
+            refractWin = !rw || rw[1] === "on"
             const rm = t.match(/^reduce_motion=(\w+)/m)
             reduceMotion = !!(rm && rm[1] === "on")
             const rt = t.match(/^reduce_transparency=(\w+)/m)
@@ -151,7 +151,7 @@ Singleton {
             const ic = t.match(/^increase_contrast=(\w+)/m)
             increaseContrast = !!(ic && ic[1] === "on")
             const gg = t.match(/^glass_gloss=(\d+)/m)
-            glassGloss = gg ? Math.max(0, Math.min(400, parseInt(gg[1]))) / 100 : 1.0
+            glassGloss = gg ? Math.max(0, Math.min(400, parseInt(gg[1]))) / 100 : 0.0
             const gle = t.match(/^glass_legibility=(\d+)/m)
             glassLegibility = gle ? Math.max(0, Math.min(150, parseInt(gle[1]))) / 100 : 0.0
             const gdi = t.match(/^glass_dither=(\d+)/m)
@@ -195,7 +195,7 @@ Singleton {
     property real glassCCVeil: 0.0
     readonly property real glassCCVeilEff: reduceTransparency ? 0 : glassCCVeil * (increaseContrast ? 1.35 : 1.0)
     property real glassLegibility: 0.0
-    property real glassGloss: 1.0
+    property real glassGloss: 0.0
     property real glassDither: 1.0
     readonly property real widgetRadius: 26
     property real widgetVeil: 0.0

@@ -1314,10 +1314,10 @@ done | sort -u
                             width: parent.width; height: 92
                             Column {
                                 x: 10; y: 14; width: parent.width - 200; spacing: 1
-                                Text { text: "Liquid Glass"; color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.tBody }
+                                Text { text: "Lazure Glass"; color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.tBody }
                                 Text {
                                     width: parent.width; wrapMode: Text.WordWrap
-                                    text: Tr.t("Choose your preferred look for Liquid Glass.")
+                                    text: Tr.t("Choose your preferred look for Lazure Glass.")
                                     color: Theme.fg2; font.family: Theme.font; font.pixelSize: Theme.tSubhead
                                 }
                             }
@@ -1678,7 +1678,7 @@ done | sort -u
                     }
 
                     SettingsGroup {
-                        title: "Liquid Glass"
+                        title: "Lazure Glass"
                         SettingsRow {
                             last: !Theme.refraction
                             title: Tr.t("Edge Refraction")

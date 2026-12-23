@@ -125,6 +125,8 @@ in
 
       xdg.configFile."quickshell/lazure".source = cfg.package;
 
+      xdg.configFile."hypr/hyprpaper.conf".text = lib.mkDefault "splash = false\n";
+
       xdg.configFile."hypr/hyprlock.conf".text = lib.mkDefault ''
         background {
           monitor =
