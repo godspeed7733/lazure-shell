@@ -144,6 +144,14 @@ journalctl --user -u lazure-shell -n 50 --no-pager
 
 Some features contact the internet: weather (Open-Meteo), lyrics (LRCLIB, which receives the title and artist of the song that is playing), currency rates (Frankfurter), definitions (Wiktionary) and the Store (Flathub). The Sori voice assistant is off by default. It recognises speech on your computer, and only sends questions to the Anthropic API if you enter your own key.
 
+## Usage of AI 
+
+The following components were made by AI:
+- AirPods popup, AirPods detection
+- Dock magnification
+- Widget dragging and scaling
+- The funnel animation
+
 ## Licence
 
 [GPL-3.0](LICENSE). Adapted code is listed in [THIRD_PARTY.md](THIRD_PARTY.md).
