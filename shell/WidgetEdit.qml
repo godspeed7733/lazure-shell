@@ -26,13 +26,23 @@ PanelWindow {
         property int tries: 0
         Timer {
             interval: 16; repeat: true; running: !root.ready
-            onTriggered: if (bd.status === Image.Ready || ++root.tries > 30) root.ready = true
+            onTriggered: if ((wall.status === Image.Ready && (bd.status === Image.Ready || !Theme.refraction)) || ++root.tries > 30) root.ready = true
         }
         opacity: ready && ov.wg.editing ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
         onOpacityChanged: if (opacity === 1 && ov.wg.editing && !ov.nc) ov.wg.editCover = true
 
-        Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.22) }
+        Rectangle { anchors.fill: parent; color: "#1c1c1e"; visible: wall.status !== Image.Ready }
+        Image {
+            id: wall
+            anchors.fill: parent
+            source: Theme.wallpaperPath !== "" ? "file://" + Theme.wallpaperPath : ""
+            sourceSize: Qt.size(ov.wg.sw * ov.devicePixelRatio, ov.wg.sh * ov.devicePixelRatio)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: false
+            autoTransform: true
+        }
 
         property var snap: null
         function showSnap(id, x, y, w, h) { const p = ov.wg.snapPos(id, x, y, [w, h]); snap = { x: p.x, y: p.y, w: w, h: h } }
@@ -69,6 +79,22 @@ PanelWindow {
                 onCanceled: root.snap = null
                 onSized: s => { ov.wg.resize(modelData, s); ov.wg.save() }
                 onRemoved: ov.wg.remove(modelData)
+            }
+        }
+
+        Repeater {
+            model: ScriptModel { values: ov.nc && !ov.wg.hidden ? ov.wg.ids : [] }
+            delegate: WidgetCard {
+                required property string modelData
+                readonly property var it: ov.wg.pos(modelData)
+                readonly property var dv: ov.wg.sz(modelData)
+                w: ov.wg; kind: modelData
+                x: it ? it.x : 0; y: it ? it.y : 0
+                width: dv[0]; height: dv[1]
+                faceW: dv[0]; faceH: dv[1]
+                lensSource: bd; lensX: x; lensY: y
+                enabled: false
+                visible: x + width <= ov.wg.ncX - 14
             }
         }
 
