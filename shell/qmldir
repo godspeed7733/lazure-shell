@@ -153,3 +153,4 @@ FeatherBlur 1.0 FeatherBlur.qml
 singleton NotifFeed 1.0 NotifFeed.qml
 LockClock 1.0 LockClock.qml
 LockNotifs 1.0 LockNotifs.qml
+SoftwareUpdate 1.0 SoftwareUpdate.qml

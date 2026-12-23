@@ -48,4 +48,5 @@ ShellRoot {
     PowerDialog {}
     Welcome {}
     Notch {}
+    SoftwareUpdate {}
 }

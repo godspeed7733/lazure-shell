@@ -12,6 +12,10 @@ Scope {
     id: st
     property bool shown: false
     property string page: "general"
+    Connections {
+        target: st
+        function onPageChanged() { if (st.page === "update") { st.page = "general"; LocalIpc.run(["update", "open"]) } }
+    }
 
     property var s: ({})
     function btState(o) {
@@ -182,6 +186,7 @@ Scope {
         { id: "input",      title: "Trackpad",                   icon: "set/trackpad",   color: "#8f8f94" },
         { id: "mouse",      title: Tr.t("Mouse"),                icon: "set/mouse",      color: "#8f8f94" },
         { id: "about",      title: Tr.t("About"),                icon: "set/about",      color: "#8f8f94", parent: "general" },
+        { id: "update",     title: Tr.t("Software Update"),      icon: "download",       color: "#8f8f94", parent: "general" },
         { id: "datetime",   title: Tr.t("Date & Time"),          icon: "set/clock",      color: "#3b86f7", parent: "general" },
         { id: "language",   title: Tr.t("Language & Region"),    icon: "set/language",   color: "#3b86f7", parent: "general" },
         { id: "backups", title: "Backups",              icon: "set/backups", color: "#30a585", parent: "general" },

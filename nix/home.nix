@@ -20,6 +20,11 @@ let
     mkdir -p $out/share/icons/hicolor/scalable/apps
     cp ${../shell/icons/apps}/*.svg $out/share/icons/hicolor/scalable/apps/
   '';
+
+  updater = pkgs.callPackage ./update.nix {
+    inherit (cfg.updates) flake;
+    standalone = !config.submoduleSupport.enable;
+  };
 in
 {
   imports = [ ./desktop-entries.nix ./services.nix ./hyprland.nix ];
@@ -71,6 +76,13 @@ in
       description = "Use the WhiteSur GTK theme, icons and cursors.";
     };
 
+    updates.flake = lib.mkOption {
+      type = lib.types.str;
+      default = "/etc/nixos";
+      example = "/home/alice/nixos#laptop";
+      description = "Folder of the system flake that Software Update updates, with an optional #configuration name. The default name is the host name.";
+    };
+
     defaultApps.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -80,7 +92,7 @@ in
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
     {
-      home.packages = import ./scripts.nix { inherit pkgs lib config; } ++ [ quickshell icons ] ++ (with pkgs; [
+      home.packages = import ./scripts.nix { inherit pkgs lib config; } ++ [ quickshell icons updater ] ++ (with pkgs; [
         adwaita-icon-theme
         blueman
         brightnessctl

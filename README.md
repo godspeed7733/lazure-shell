@@ -88,6 +88,7 @@ Home Manager, under `programs.lazure-shell`:
 | `superKeys.enable` | `true` | <kbd>Super</kbd> <kbd>C</kbd>, <kbd>Super</kbd> <kbd>V</kbd> and similar shortcuts in apps |
 | `kdeconnect.enable` | `true` | Phone page |
 | `theme.enable` | `true` | WhiteSur GTK theme, icons and cursors |
+| `updates.flake` | `"/etc/nixos"` | Folder of your system flake, for Software Update. Add `#name` if the configuration is not named after the host. |
 | `defaultApps.enable` | `true` | Open folders, media and PDF files with the built-in apps |
 
 NixOS, under `programs.lazure-shell`:
@@ -98,6 +99,17 @@ NixOS, under `programs.lazure-shell`:
 | `openFirewall` | `false` | Opens port 53317 for LazDrop |
 | `kdeconnect.enable` | `true` | Installs KDE Connect and opens its ports |
 | `screenMirroring.enable` | `false` | AirPlay receiver for iPhone screen mirroring |
+
+## Updates
+
+When a new version is out, a Software Update window shows what changed. **Update Now** updates the `lazure-shell` input in your `flake.lock`, builds the system and asks for your password before switching to it. Any other unapplied changes in your configuration are applied too. You can also open it from System Settings → General → Software Update, and turn off the automatic check there.
+
+It needs Home Manager as a NixOS module. To update by hand:
+
+```
+sudo nix flake update lazure-shell --flake /etc/nixos
+sudo nixos-rebuild switch --flake /etc/nixos
+```
 
 ## Your own fonts and icons
 
@@ -142,7 +154,7 @@ journalctl --user -u lazure-shell -n 50 --no-pager
 
 ## Online services
 
-Some features contact the internet: weather (Open-Meteo), lyrics (LRCLIB, which receives the title and artist of the song that is playing), currency rates (Frankfurter), definitions (Wiktionary) and the Store (Flathub). The Sori voice assistant is off by default. It recognises speech on your computer, and only sends questions to the Anthropic API if you enter your own key.
+Some features contact the internet: Software Update (a version file on GitHub, every six hours), weather (Open-Meteo), lyrics (LRCLIB, which receives the title and artist of the song that is playing), currency rates (Frankfurter), definitions (Wiktionary) and the Store (Flathub). The Sori voice assistant is off by default. It recognises speech on your computer, and only sends questions to the Anthropic API if you enter your own key.
 
 ## Usage of AI 
 
