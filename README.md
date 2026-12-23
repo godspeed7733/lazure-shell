@@ -9,23 +9,25 @@
 
 <p align="center">A liquid glass desktop shell for Hyprland on NixOS, built with Quickshell.</p>
 
-<p align="center"><img src="docs/desktop.webp" alt="Desktop with the menu bar, widgets, Control Center and Dock"></p>
+<p align="center"><img src="docs/desktop.webp" alt="Desktop with the menu bar, widgets, notch and Dock over a painted Venice wallpaper"></p>
 
 ## Lazure Glass
 
 Panels and widgets bend the wallpaper and the windows behind them.
 
-<p align="center"><img src="docs/glass.webp" alt="Calendar and system widgets refracting a colourful wallpaper"></p>
+<p align="center"><img src="docs/glass.webp" alt="Calendar and system widgets refracting the wallpaper"></p>
 
 ## Dock
 
-<p align="center"><img src="docs/dock.webp" alt="The Dock with app icons, the Downloads folder and the Trash"></p>
+<p align="center"><img src="docs/dock.webp" alt="The Dock with clear icons, minimised windows and the Trash"></p>
 
 ## More pictures
 
-| Spotlight | Files | Lock screen |
-| --- | --- | --- |
-| <img src="docs/spotlight.webp" alt="Spotlight search field over the desktop"> | <img src="docs/files.webp" alt="Files window showing the home folder"> | <img src="docs/lock.webp" alt="Lock screen with a glass clock"> |
+| Spotlight | Another wallpaper |
+| --- | --- |
+| <img src="docs/spotlight.webp" alt="Spotlight search field with four round buttons"> | <img src="docs/desktop-2.webp" alt="The same desktop over a black and white painting"> |
+
+The pictures show a personal setup. Its wallpapers, photo and imported icons are not part of this repository.
 
 ## What is in it
 
