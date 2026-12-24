@@ -1229,7 +1229,7 @@ done | sort -u
                         }
                         SettingsRow {
                             title: "Night Shift"; last: true
-                            subtitle: Tr.t("Warmer colors in the evening")
+                            subtitle: Tr.t("Warmer colors until you turn it off")
                             SettingsToggle {
                                 checked: st.flag("night")
                                 onToggled: { st.setFlag("night", !st.flag("night")); st.run("lazure-night-toggle") }
@@ -1459,7 +1459,7 @@ done | sort -u
                                         Rectangle {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 44; height: 44; radius: 12
-                                            color: isc.modelData.k === "clear" ? (Theme.dark ? "#3a4a6a" : "#9fbfe6") : "transparent"
+                                            color: isc.modelData.k === "clear" || isc.modelData.k === "tinted" ? (Theme.dark ? "#3a4a6a" : "#9fbfe6") : "transparent"
                                             border.width: isc.sel ? 2.5 : 0; border.color: Theme.accent
                                             Image {
                                                 anchors.centerIn: parent
@@ -1483,7 +1483,7 @@ done | sort -u
                         }
                         Column {
                             id: tintTune
-                            visible: Theme.iconTinted
+                            visible: Theme.iconStyle === "tinted" || Theme.iconStyle === "dark"
                             width: parent.width - 20; x: 10
                             bottomPadding: 12
                             spacing: 10
@@ -1499,7 +1499,7 @@ done | sort -u
                                 visible: Theme.iconStyle === "tinted"
                                 spacing: 10
                                 Repeater {
-                                    model: ["#0a84ff", "#5e5ce6", "#bf5af2", "#ff375f", "#ff453a", "#ff9f0a", "#ffd60a", "#30d158", "#64d2ff", "#8e8e93"]
+                                    model: ["#0a84ff", "#5e5ce6", "#bf5af2", "#ff375f", "#ff453a", "#ff9f0a", "#ffd60a", "#30d158", "#64d2ff", "#8e8e93", "#1c1c1e"]
                                     delegate: Rectangle {
                                         required property string modelData
                                         width: 24; height: 24; radius: 12

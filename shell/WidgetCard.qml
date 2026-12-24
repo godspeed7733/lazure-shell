@@ -64,9 +64,11 @@ Glass {
         Loader {
             anchors.fill: parent
             sourceComponent: ({ clock: clockC, weather: wxC, reminders: remC, calendar: calC, system: sysC, notes: notesC,
-                                timer: timerC, photos: photosC, player: playerC })[wc.kind] || null
+                                timer: timerC, photos: photosC, player: playerC })[wc.kind] || moreC
         }
     }
+
+    Component { id: moreC; WidgetMore { w: wc.w; kind: wc.kind } }
 
     Component { id: timerC; TimerWidget {} }
 
@@ -75,6 +77,7 @@ Glass {
     Component {
         id: clockC
         ClockFace {
+            txt: Theme.glassFg; txt2: Theme.glassFg2
             style: w.clockStyle
             date: clk.date
             h24: w.h24
@@ -137,7 +140,7 @@ Glass {
                 Text {
                     visible: wx.wide
                     width: parent.width; horizontalAlignment: Text.AlignRight
-                    text: wx.dd ? Tr.t(w.wxLabel(wx.code)) : Tr.t("Loading…")
+                    text: wx.dd ? Tr.tc("weather", w.wxLabel(wx.code)) : Tr.t("Loading…")
                     color: "white"
                     font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium
                 }
@@ -310,6 +313,7 @@ Glass {
                 font.family: Theme.font; font.pixelSize: Theme.tCallout; font.weight: Font.Bold
             }
             MiniMonth {
+                txt: Theme.glassFg; txt2: Theme.glassFg2
                 visible: !cal.wide
                 x: (parent.width - width) / 2; y: 28
                 year: clk.date.getFullYear(); month: clk.date.getMonth()
@@ -371,6 +375,7 @@ Glass {
                     font.weight: Font.Bold; font.letterSpacing: 0.4
                 }
                 MiniMonth {
+                    txt: Theme.glassFg; txt2: Theme.glassFg2
                     year: clk.date.getFullYear(); month: clk.date.getMonth()
                     showTitle: false; cell: 19
                 }
@@ -609,7 +614,7 @@ Glass {
                 onTextChanged: if (activeFocus && text !== w.noteText) { w.noteText = text; w.saveNote() }
                 Text {
                     visible: te.text === "" && !te.activeFocus
-                    text: "Click to write…"; color: Theme.glassFg2
+                    text: Tr.t("Click to write…"); color: Theme.glassFg2
                     font: te.font
                 }
             }

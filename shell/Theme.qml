@@ -82,7 +82,6 @@ Singleton {
     property string iconStyle: "default"
     property color iconTint: "#0a84ff"
     property real iconStrength: 1.0
-    property real iconBright: 0.5
     readonly property bool iconTinted: iconStyle === "dark" || iconStyle === "tinted" || iconStyle === "clear"
     property bool refraction: true
     property bool refractFull: true
@@ -138,8 +137,6 @@ Singleton {
             if (it) iconTint = it[1]
             const ist = t.match(/^icon_strength=(\d+)/m)
             iconStrength = ist ? Math.max(0, Math.min(100, parseInt(ist[1]))) / 100 : 1.0
-            const ibr = t.match(/^icon_bright=(\d+)/m)
-            iconBright = ibr ? Math.max(0, Math.min(100, parseInt(ibr[1]))) / 100 : 0.5
             const rf = t.match(/^refract_full=(\w+)/m)
             refractFull = !rf || rf[1] === "on"
             const rw = t.match(/^refract_win=(\w+)/m)
@@ -160,8 +157,6 @@ Singleton {
             glassCCVeil = gcv ? Math.max(0, Math.min(150, parseInt(gcv[1]))) / 100 : 0.0
             const wve = t.match(/^widget_veil=(\d+)/m)
             widgetVeil = wve ? Math.max(0, Math.min(150, parseInt(wve[1]))) / 100 : 0.0
-            const iga = t.match(/^icon_glass=(\d+)/m)
-            iconGlassAmt = iga ? Math.max(0, Math.min(200, parseInt(iga[1]))) / 100 * 0.06 : 0.0
         }
     }
     FileView {
@@ -190,7 +185,7 @@ Singleton {
 
     readonly property color glass:    reduceTransparency ? (dark ? Qt.rgba(0.13, 0.13, 0.14, 0.97) : Qt.rgba(0.95, 0.95, 0.96, 0.97))
                                     : glassStyle === "tinted" ? Qt.rgba(0.14, 0.14, 0.15, 0.42) : Qt.rgba(0.28, 0.28, 0.28, 0.27)
-    readonly property color glassDock: reduceTransparency || glassStyle === "tinted" ? glass : Qt.rgba(0.20, 0.20, 0.20, 0.27)
+    readonly property color glassDock: reduceTransparency && !dark && iconStyle !== "default" ? Qt.rgba(0.13, 0.13, 0.14, 0.97) : reduceTransparency || glassStyle === "tinted" ? glass : Qt.rgba(0.20, 0.20, 0.20, 0.27)
     readonly property color glassCC:   reduceTransparency || glassStyle === "tinted" ? glass : Qt.rgba(0.32, 0.32, 0.32, 0.39)
     property real glassCCVeil: 0.0
     readonly property real glassCCVeilEff: reduceTransparency ? 0 : glassCCVeil * (increaseContrast ? 1.35 : 1.0)
@@ -199,11 +194,11 @@ Singleton {
     property real glassDither: 1.0
     readonly property real widgetRadius: 26
     property real widgetVeil: 0.0
-    property real iconGlassAmt: 0.0
     readonly property real glassVeil: reduceTransparency ? 0 : glassLegibility * (increaseContrast ? 1.35 : 1.0)
     readonly property bool  glassDark: true
-    readonly property color glassFg:   "#ffffff"
-    readonly property color glassFg2:  Qt.rgba(1, 1, 1, increaseContrast ? 0.88 : 0.78)
+    readonly property bool  glassPaper: reduceTransparency && !dark
+    readonly property color glassFg:   glassPaper ? "#1d1d1f" : "#ffffff"
+    readonly property color glassFg2:  glassPaper ? Qt.rgba(0, 0, 0, increaseContrast ? 0.75 : 0.6) : Qt.rgba(1, 1, 1, increaseContrast ? 0.88 : 0.78)
     readonly property color glassOff:   Qt.rgba(1, 1, 1, 0.16)
     readonly property color glassTrack: Qt.rgba(1, 1, 1, 0.26)
     readonly property color glassHover: Qt.rgba(1, 1, 1, 0.10)

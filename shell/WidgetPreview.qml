@@ -1,23 +1,36 @@
 import QtQuick
 
-Item {
+Glass {
     id: p
     property string kind: "clock"
     property real pw: 160
     property real ph: 160
     property var wg: null
-    width: pw; height: ph
+    readonly property real k: width / pw
+    radius: Theme.widgetRadius * k
+    veil: Math.max(Theme.widgetVeil, Theme.glassVeil)
+    readonly property bool more: ["battery", "world", "upnext", "screentime", "sun", "moon", "network", "storage", "year"].indexOf(kind) >= 0
+    readonly property bool tinted: Theme.widgetStyle === "tinted"
     readonly property bool wide: pw > 250
     readonly property date now: new Date()
-    readonly property color cardC: Theme.dark ? Qt.rgba(0.17, 0.17, 0.19, 0.92) : Qt.rgba(1, 1, 1, 0.92)
-    readonly property color fgC: Theme.dark ? "white" : "#1d1d1f"
-    readonly property color fg2C: Theme.dark ? Qt.rgba(1, 1, 1, 0.6) : Qt.rgba(0, 0, 0, 0.5)
+    readonly property color fgC: Theme.glassFg
+    readonly property color fg2C: Theme.glassFg2
+    readonly property color faintC: Qt.rgba(1, 1, 1, 0.20)
 
     Rectangle {
-        anchors.fill: parent; radius: Theme.widgetRadius
-        color: p.kind === "weather" ? "transparent" : p.cardC
-        border.width: 1; border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06)
-        clip: true
+        anchors.fill: parent; radius: p.radius
+        visible: p.tinted && p.kind !== "weather" && p.kind !== "photos"
+        color: Theme.glassDark ? Qt.rgba(0.09, 0.09, 0.12, 0.38) : Qt.rgba(1, 1, 1, 0.40)
+    }
+    Item {
+        width: p.pw; height: p.ph
+        scale: p.k; transformOrigin: Item.TopLeft
+
+        Loader {
+            anchors.fill: parent
+            active: p.more
+            sourceComponent: WidgetMore { w: p.wg; kind: p.kind; demo: true }
+        }
 
         Item {
             visible: p.kind === "clock"
@@ -26,7 +39,7 @@ Item {
                 visible: Math.abs(p.pw - p.ph) < 20
                 anchors.centerIn: parent
                 width: Math.min(p.pw, p.ph) - 20; height: width
-                Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.dark ? "#f2f2f7" : "#ffffff"; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.1) }
+                Rectangle { anchors.fill: parent; radius: width / 2; color: "#f2f2f7"; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.1) }
                 Repeater {
                     model: 12
                     delegate: Text {
@@ -80,6 +93,7 @@ Item {
             readonly property bool tall: p.ph > 250
             Rectangle {
                 anchors.fill: parent; radius: Theme.widgetRadius
+                visible: p.tinted; opacity: 0.86
                 gradient: Gradient {
                     GradientStop { position: 0; color: "#3b6fb6" }
                     GradientStop { position: 1; color: "#6d93c9" }
@@ -103,7 +117,7 @@ Item {
                 Text {
                     visible: p.wide
                     width: parent.width; horizontalAlignment: Text.AlignRight
-                    text: Tr.t("Clear"); color: "white"
+                    text: Tr.tc("weather", "Clear"); color: "white"
                     font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium
                 }
                 Text {
@@ -156,12 +170,12 @@ Item {
                 visible: parent.tall
                 x: 16; y: wxpSep2.y + 8; width: parent.width - 32
                 Repeater {
-                    model: [["Mon", "⛅", 9, 19, 0.0, 0.55], ["Tue", "☁️", 6, 16, 0.0, 0.40],
-                            ["Wed", "⛅", 9, 19, 0.0, 0.55], ["Thu", "☀️", 12, 21, 0.18, 0.75], ["Fri", "🌧️", 9, 14, 0.0, 0.30]]
+                    model: [[1, "⛅", 9, 19, 0.0, 0.55], [2, "☁️", 6, 16, 0.0, 0.40],
+                            [3, "⛅", 9, 19, 0.0, 0.55], [4, "☀️", 12, 21, 0.18, 0.75], [5, "🌧️", 9, 14, 0.0, 0.30]]
                     delegate: Item {
                         required property var modelData
                         width: parent.width; height: 26
-                        Text { x: 0; width: 34; anchors.verticalCenter: parent.verticalCenter; text: Tr.t(parent.modelData[0]); color: "white"; font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium }
+                        Text { x: 0; width: 34; anchors.verticalCenter: parent.verticalCenter; text: Tr.loc.dayName(parent.modelData[0], Locale.ShortFormat); color: "white"; font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium }
                         Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[1]; font.pixelSize: 16 }
                         Text { x: 66; width: 34; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[2] + "°"; color: Qt.rgba(1, 1, 1, 0.7); font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium }
                         Rectangle {
@@ -249,7 +263,7 @@ Item {
                     }
                 }
             }
-            Rectangle { visible: p.wide; x: 160; y: 14; width: 1; height: p.ph - 28; color: Theme.stroke }
+            Rectangle { visible: p.wide; x: 160; y: 14; width: 1; height: p.ph - 28; color: p.faintC }
         }
 
         Item {
@@ -307,7 +321,7 @@ Item {
                 Text { text: Tr.t("Song Title"); color: p.fgC; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Bold }
                 Text { text: Tr.t("Artist"); color: p.fg2C; font.family: Theme.font; font.pixelSize: Theme.tCallout }
             }
-            Rectangle { x: 16; y: 92; width: p.pw - 32; height: 4; radius: 2; color: Theme.track
+            Rectangle { x: 16; y: 92; width: p.pw - 32; height: 4; radius: 2; color: p.faintC
                 Rectangle { width: parent.width * 0.4; height: 4; radius: 2; color: p.fgC } }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter; y: 116
@@ -409,7 +423,7 @@ Item {
                     delegate: Rectangle {
                         required property string modelData
                         width: 30; height: 30; radius: 15
-                        color: Theme.dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.10)
+                        color: p.faintC
                         Icon { anchors.centerIn: parent; name: parent.modelData; size: 13; color: p.fgC; reactive: false }
                     }
                 }

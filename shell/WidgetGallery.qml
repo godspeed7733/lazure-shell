@@ -23,8 +23,10 @@ PanelWindow {
     property string cat: "all"
     property string query: ""
     readonly property var appIcon: ({ clock: "lazure-clock", weather: "lazure-weather", calendar: "lazure-calendar", reminders: "lazure-reminders",
-                                      system: "lazure-activity", notes: "lazure-notes", player: "", timer: "lazure-clock", photos: "lazure-photos" })
-    readonly property var order: ["calendar", "clock", "weather", "reminders", "timer", "photos", "notes", "system", "player"]
+                                      system: "lazure-activity", notes: "lazure-notes", player: "", timer: "lazure-clock", photos: "lazure-photos",
+                                      world: "lazure-clock", upnext: "lazure-calendar", sun: "lazure-weather", network: "lazure-activity" })
+    readonly property var order: ["calendar", "upnext", "clock", "world", "weather", "sun", "moon", "battery", "reminders", "screentime",
+                                      "timer", "photos", "notes", "system", "network", "storage", "year", "player"]
     readonly property var shownIds: order.filter(k => {
         if (wg.defs[k] === undefined) return false
         if (cat !== "all" && k !== cat) return false
@@ -63,38 +65,44 @@ PanelWindow {
                 x: 0; y: 0; width: 210; height: parent.height - bottomBar.height
                 Rectangle {
                     anchors.fill: parent; anchors.rightMargin: 0
-                    color: Theme.dark ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.22)
+                    color: Qt.rgba(0, 0, 0, 0.14)
                     radius: 28
                     Rectangle { anchors.right: parent.right; width: 28; height: parent.height; color: parent.color }
                 }
-                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.stroke }
+                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.glassOff }
 
                 Rectangle {
                     id: search
                     x: 14; y: 16; width: parent.width - 28; height: 30; radius: 15
-                    color: Theme.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.7)
+                    color: Qt.rgba(1, 1, 1, 0.12)
                     border.width: qIn.activeFocus ? 2.5 : 1
-                    border.color: qIn.activeFocus ? Theme.accent : Theme.stroke
-                    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 13; color: Theme.fg2; reactive: false }
+                    border.color: qIn.activeFocus ? Theme.accent : Theme.glassOff
+                    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 13; color: Theme.glassFg2; reactive: false }
                     Text {
                         x: 30; anchors.verticalCenter: parent.verticalCenter
                         visible: qIn.text === ""
-                        text: Tr.t("Search Widgets"); color: Theme.fg2
+                        text: Tr.t("Search Widgets"); color: Theme.glassFg2
                         font.family: Theme.font; font.pixelSize: Theme.tBody
                     }
                     TextInput {
                         id: qIn
                         x: 30; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.fg; selectionColor: Theme.highlight
+                        color: Theme.glassFg; selectionColor: Theme.highlight
                         font.family: Theme.font; font.pixelSize: Theme.tBody
                         clip: true
                         onTextChanged: { gw.query = text; if (text !== "") gw.cat = "all" }
                     }
                 }
 
-                Column {
-                    x: 10; y: search.y + search.height + 14
-                    width: parent.width - 20
+                Flickable {
+                    x: 10; y: search.y + search.height + 10
+                    width: parent.width - 20; height: parent.height - y
+                    contentHeight: catCol.height + 12
+                    clip: true
+                    boundsBehavior: Theme.bounce
+                    Column {
+                    id: catCol
+                    width: parent.width
                     spacing: 2
                     Repeater {
                         model: ["all"].concat(gw.order.filter(k => gw.wg.defs[k] !== undefined))
@@ -103,42 +111,43 @@ PanelWindow {
                             required property string modelData
                             readonly property bool sel: gw.cat === modelData
                             width: parent.width; height: 34; radius: 9
-                            color: sel ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08)) : (cma.containsMouse ? Theme.hover : "transparent")
+                            color: sel ? Qt.rgba(1, 1, 1, 0.16) : (cma.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent")
                             Item {
                                 x: 8; anchors.verticalCenter: parent.verticalCenter
                                 width: 22; height: 22
                                 Image {
                                     anchors.fill: parent
-                                    visible: crow.modelData !== "all" && gw.appIcon[crow.modelData] !== ""
+                                    visible: crow.modelData !== "all" && !!gw.appIcon[crow.modelData]
                                     source: visible ? Theme.appIcon(gw.appIcon[crow.modelData]) : ""
                                     sourceSize: Qt.size(44, 44)
                                 }
                                 Rectangle {
                                     anchors.fill: parent; radius: 6
-                                    visible: crow.modelData === "all" || gw.appIcon[crow.modelData] === ""
+                                    visible: crow.modelData === "all" || !gw.appIcon[crow.modelData]
                                     color: crow.modelData === "all" ? "transparent" : gw.wg.defs[crow.modelData].color
-                                    border.width: crow.modelData === "all" ? 1.5 : 0; border.color: Theme.fg2
+                                    border.width: crow.modelData === "all" ? 1.5 : 0; border.color: Theme.glassFg2
                                     Icon {
                                         anchors.centerIn: parent
                                         name: crow.modelData === "all" ? "tiling" : gw.wg.defs[crow.modelData].icon
-                                        size: 12; color: crow.modelData === "all" ? Theme.fg2 : "white"; reactive: false
+                                        size: 12; color: crow.modelData === "all" ? Theme.glassFg2 : "white"; reactive: false
                                     }
                                 }
                             }
                             Text {
                                 x: 40; anchors.verticalCenter: parent.verticalCenter
                                 text: crow.modelData === "all" ? Tr.t("All Widgets") : Tr.t(gw.wg.defs[crow.modelData].name)
-                                color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.tBody
+                                color: Theme.glassFg; font.family: Theme.font; font.pixelSize: Theme.tBody
                                 font.weight: crow.sel ? Font.DemiBold : Font.Normal
                             }
                             MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; onClicked: { gw.cat = crow.modelData; qIn.text = "" } }
                         }
                     }
+                    }
                 }
             }
 
             Flickable {
-                id: right
+                id: pane
                 x: side.width; y: 0
                 width: parent.width - side.width; height: parent.height - bottomBar.height
                 contentHeight: rcol.height + 24
@@ -147,30 +156,30 @@ PanelWindow {
 
                 Rectangle {
                     x: 12; y: 12; width: 22; height: 22; radius: 11; z: 2
-                    color: xma.containsMouse ? Theme.hover : (Theme.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06))
-                    Icon { anchors.centerIn: parent; name: "close"; size: 12; reactive: false; color: Theme.fg2 }
+                    color: xma.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.12)
+                    Icon { anchors.centerIn: parent; name: "close"; size: 12; reactive: false; color: Theme.glassFg2 }
                     MouseArea { id: xma; anchors.fill: parent; hoverEnabled: true; onClicked: gw.wg.editing = false }
                 }
 
                 Column {
                     id: rcol
                     x: 20; y: 16
-                    width: right.width - 40
+                    width: pane.width - 40
                     spacing: 14
 
                     Rectangle {
                         visible: gw.cat === "all" && gw.query === ""
                         width: parent.width; height: 150; radius: 14
-                        color: Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.45)
+                        color: Qt.rgba(1, 1, 1, 0.08)
                         Column {
                             x: 24; anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - illus.width - 70
                             spacing: 6
-                            Text { text: Tr.t("Widgets on Desktop"); color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.tTitle3; font.weight: Font.Bold }
+                            Text { text: Tr.t("Widgets on Desktop"); color: Theme.glassFg; font.family: Theme.font; font.pixelSize: Theme.tTitle3; font.weight: Font.Bold }
                             Text {
                                 width: parent.width; wrapMode: Text.WordWrap
                                 text: Tr.t("Place widgets directly on the desktop by dragging them from the widget gallery. Drag the handle on a widget's corner to resize it.")
-                                color: Theme.fg2; font.family: Theme.font; font.pixelSize: Theme.tCallout
+                                color: Theme.glassFg2; font.family: Theme.font; font.pixelSize: Theme.tCallout
                             }
                         }
                         Rectangle {
@@ -205,21 +214,22 @@ PanelWindow {
 
                     Text {
                         text: gw.query !== "" ? Tr.t("Results") : gw.cat === "all" ? Tr.t("Suggestions") : Tr.t(gw.wg.defs[gw.cat].name)
-                        color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.Bold
+                        color: Theme.glassFg; font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.Bold
                     }
                     Text {
                         visible: gw.cat !== "all" && gw.wg.defs[gw.cat] !== undefined
                         width: parent.width; wrapMode: Text.WordWrap
                         text: gw.cat !== "all" && gw.wg.defs[gw.cat] ? Tr.t(gw.wg.defs[gw.cat].desc) : ""
-                        color: Theme.fg2; font.family: Theme.font; font.pixelSize: Theme.tCallout
+                        color: Theme.glassFg2; font.family: Theme.font; font.pixelSize: Theme.tCallout
                     }
                     Text {
                         visible: gw.tiles.length === 0
-                        text: Tr.t("No Results"); color: Theme.fg2
+                        text: Tr.t("No Results"); color: Theme.glassFg2
                         font.family: Theme.font; font.pixelSize: Theme.tBody
                     }
 
                     Flow {
+                        id: flow
                         width: parent.width
                         spacing: 12
                         Repeater {
@@ -235,12 +245,16 @@ PanelWindow {
 
                                 WidgetPreview {
                                     id: prev
+                                    readonly property real vy: rcol.y + flow.y + tile.y - pane.contentY
+                                    width: tile.width; height: tile.height
                                     kind: tile.modelData.id
                                     pw: tile.modelData.w; ph: tile.modelData.h
                                     wg: gw.wg
-                                    scale: gw.pscale * (tma.containsMouse && !tma.pressed ? 1.03 : 1)
-                                    transformOrigin: Item.TopLeft
-                                    Behavior on scale { NumberAnimation { duration: 120 } }
+                                    visible: vy < pane.height && vy + height > 0
+                                    lensSource: gbd
+                                    lensX: gw.ox + pane.x + rcol.x + tile.x
+                                    lensY: gw.oy + vy
+                                    scale: tma.containsMouse && !tma.pressed ? 1.03 : 1
                                 }
                                 Rectangle {
                                     visible: tile.added
@@ -303,11 +317,11 @@ PanelWindow {
                 id: bottomBar
                 anchors.bottom: parent.bottom
                 width: parent.width; height: 58
-                Rectangle { width: parent.width; height: 1; color: Theme.stroke }
+                Rectangle { width: parent.width; height: 1; color: Theme.glassOff }
                 Text {
                     x: 22; anchors.verticalCenter: parent.verticalCenter
                     text: Tr.t(gw.wg.editNc ? "Drag a widget to Notification Center or the desktop…" : "Drag a widget to place it on the desktop…")
-                    color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.tBody
+                    color: Theme.glassFg; font.family: Theme.font; font.pixelSize: Theme.tBody
                 }
                 Rectangle {
                     anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter

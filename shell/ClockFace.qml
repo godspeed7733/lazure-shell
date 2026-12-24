@@ -8,6 +8,8 @@ Item {
     property var date: new Date()
     property bool h24: true
     property string city: ""
+    property color txt: Theme.fg
+    property color txt2: Theme.fg2
     property string worldTime: ""
     property string worldRel: ""
     property string worldShort: ""
@@ -38,7 +40,7 @@ Item {
         property real stem: 4
         property real stemW: 2
         property real pillW: 5
-        property color ink: Theme.fg
+        property color ink: f.txt
         width: 0; height: 0
         transformOrigin: Item.TopLeft
         Rectangle { x: -hd.stemW / 2; y: -hd.stem; width: hd.stemW; height: hd.stem; color: hd.ink }
@@ -56,13 +58,13 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: f.timeText
-            color: Theme.fg
+            color: f.txt
             font.family: Theme.font; font.pixelSize: 54; font.letterSpacing: Theme.tracking(54); font.weight: Font.Bold
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Tr.loc.toString(f.date, "dddd, MMMM d")
-            color: Theme.fg2
+            color: f.txt2
             font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Medium
         }
     }
@@ -113,7 +115,7 @@ Item {
                 required property int index
                 readonly property bool big: index % 3 === 0
                 width: big ? 3 : 2; height: big ? 9 : 6; radius: width / 2
-                color: big ? Theme.fg : Theme.fg2
+                color: big ? f.txt : f.txt2
                 x: dial.cx - width / 2
                 y: 5
                 transformOrigin: Item.Top
@@ -125,14 +127,14 @@ Item {
         }
         Rectangle {
             width: 5; height: dial.height * 0.27; radius: 2.5
-            color: Theme.fg
+            color: f.txt
             x: dial.cx - width / 2; y: dial.cy - height
             transformOrigin: Item.Bottom
             rotation: dial.hAng
         }
         Rectangle {
             width: 3.5; height: dial.height * 0.39; radius: 1.75
-            color: Theme.fg
+            color: f.txt
             x: dial.cx - width / 2; y: dial.cy - height
             transformOrigin: Item.Bottom
             rotation: dial.mAng
@@ -155,12 +157,12 @@ Item {
         }
         Text {
             text: f.worldTime !== "" ? f.worldTime : f.timeText
-            color: Theme.fg
+            color: f.txt
             font.family: Theme.font; font.pixelSize: 50; font.letterSpacing: Theme.tracking(50); font.weight: Font.Bold
         }
         Text {
             text: f.worldRel
-            color: Theme.fg2
+            color: f.txt2
             font.family: Theme.font; font.pixelSize: Theme.tCallout; font.weight: Font.Medium
         }
     }
@@ -281,7 +283,7 @@ Item {
                     width: major ? 2.5 : 1.8
                     height: Math.max(2, tOut - tIn)
                     radius: width / 2
-                    color: Theme.fg
+                    color: f.txt
                     opacity: index <= tk.sec ? 0.95 : 0.25
                     Behavior on opacity { NumberAnimation { duration: 180 } }
                     x: ring.width / 2 + dx * (tOut + tIn) * 0.5 - width / 2
@@ -296,7 +298,7 @@ Item {
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     visible: f.city !== ""
-                    text: f.city.toUpperCase(); color: Theme.fg2
+                    text: f.city.toUpperCase(); color: f.txt2
                     elide: Text.ElideRight
                     font.family: Theme.font; font.pixelSize: Theme.tSubhead
                     font.weight: Font.DemiBold; font.letterSpacing: 0.6
@@ -305,7 +307,7 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: f.timeText
-                    color: Theme.fg
+                    color: f.txt
                     fontSizeMode: Text.Fit; minimumPixelSize: 12
                     font.family: Theme.font; font.pixelSize: tk.d * 0.40; font.weight: Font.Light
                     font.letterSpacing: 0
@@ -313,7 +315,7 @@ Item {
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     visible: f.city !== "" && f.worldShort !== ""
-                    text: f.worldShort; color: Theme.fg2
+                    text: f.worldShort; color: f.txt2
                     elide: Text.ElideRight
                     font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium
                 }
@@ -331,12 +333,12 @@ Item {
             }
             Text {
                 text: f.date.getDate()
-                color: Theme.fg
+                color: f.txt
                 font.family: Theme.font; font.pixelSize: 54; font.letterSpacing: Theme.tracking(54); font.weight: Font.Black
             }
             Text {
                 text: Tr.loc.toString(f.date, "MMMM yyyy")
-                color: Theme.fg2
+                color: f.txt2
                 font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.DemiBold
             }
         }
@@ -360,7 +362,7 @@ Item {
                 required property int index
                 width: Math.max(2, bt.r * 0.039); height: bt.r * 0.198
                 radius: width / 2
-                color: Theme.fg; opacity: 0.75
+                color: f.txt; opacity: 0.75
                 x: bt.cx - width / 2
                 y: bt.cy - bt.outR
                 transform: Rotation { origin.x: width / 2; origin.y: bt.outR; angle: index * 30 }
@@ -424,7 +426,7 @@ Item {
                     width: major ? 2.4 : 1.8
                     height: Math.max(2, tOut - tIn)
                     radius: width / 2
-                    color: Theme.fg
+                    color: f.txt
                     opacity: major ? 0.85 : 0.24
                     x: sqr.width / 2 + dx * (tOut + tIn) * 0.5 - width / 2
                     y: sqr.height / 2 + dy * (tOut + tIn) * 0.5 - height / 2
@@ -438,7 +440,7 @@ Item {
                     readonly property real a: modelData * Math.PI / 6
                     readonly property real dist: sq.r * 0.538
                     text: modelData === 0 ? "12" : modelData
-                    color: Theme.fg; opacity: 0.85
+                    color: f.txt; opacity: 0.85
                     font.family: Theme.font; font.pixelSize: Math.max(10, sq.r * 0.20); font.weight: Font.Medium
                     x: sqr.width / 2 + Math.sin(a) * dist - width / 2
                     y: sqr.height / 2 - Math.cos(a) * dist - height / 2
@@ -448,14 +450,14 @@ Item {
                 visible: f.city !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: sqr.height / 2 - sq.r * 0.336 - height / 2
-                text: f.city.toUpperCase(); color: Theme.fg; opacity: 0.55
+                text: f.city.toUpperCase(); color: f.txt; opacity: 0.55
                 font.family: Theme.font; font.pixelSize: Math.max(7, sq.r * 0.14); font.weight: Font.Medium
             }
             Text {
                 visible: f.city !== "" && f.worldShort !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: sqr.height / 2 + sq.r * 0.336 - height / 2
-                text: f.worldShort; color: Theme.fg; opacity: 0.55
+                text: f.worldShort; color: f.txt; opacity: 0.55
                 font.family: Theme.font; font.pixelSize: Math.max(7, sq.r * 0.14); font.weight: Font.Medium
             }
             Hand {
@@ -518,13 +520,13 @@ Item {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: parent.zn.city; color: Theme.fg
+                    text: parent.zn.city; color: f.txt
                     font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Bold
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     horizontalAlignment: Text.AlignHCenter
-                    text: f.zoneRel(parent.zn); color: Theme.fg2; lineHeight: 0.9
+                    text: f.zoneRel(parent.zn); color: f.txt2; lineHeight: 0.9
                     font.family: Theme.font; font.pixelSize: Theme.tCaption; font.weight: Font.DemiBold
                 }
             }

@@ -7,10 +7,10 @@ Glass {
     radius: 28
 
     Item {
-        x: 14; y: 14; width: 56; height: 56
-        Rectangle { id: artMask; anchors.fill: parent; radius: 14; visible: false; layer.enabled: true }
+        x: 14; y: 12; width: 44; height: 44
+        Rectangle { id: artMask; anchors.fill: parent; radius: 11; visible: false; layer.enabled: true }
         Rectangle {
-            anchors.fill: parent; radius: 14; color: Theme.glassOff
+            anchors.fill: parent; radius: 11; color: Theme.glassOff
             Icon {
                 anchors.centerIn: parent
                 visible: art.status !== Image.Ready
@@ -28,7 +28,7 @@ Glass {
     }
 
     Column {
-        x: 14; y: 78
+        x: 14; y: 61
         width: parent.width - 28
         spacing: 1
         Text {
@@ -48,7 +48,7 @@ Glass {
     Row {
         id: ctl
         x: 14; width: parent.width - 28
-        y: parent.height - 14 - 30; height: 30
+        y: parent.height - 11 - 30; height: 30
         Repeater {
             model: ["prev", "toggle", "next"]
             delegate: Item {

@@ -98,7 +98,12 @@ Item {
         anchors.horizontalCenterOffset: c.dragDX
         layer.enabled: Theme.iconTinted
         layer.smooth: true
-        layer.effect: img.glassy ? glassFx : tintFx
+        layer.textureSize: Qt.size(Math.ceil(width) * 2, Math.ceil(height) * 2)
+        layer.effect: IconTint {
+            lensSrc: img.glassy ? img.lensCtx.iconLensSrc : null
+            origin: img.glassy ? Qt.vector2d(img.lensCtx.iconLensBaseX + img.offsIn().x, img.lensCtx.iconLensBaseY + img.offsIn().y)
+                               : Qt.vector2d(0, 0)
+        }
         opacity: c.reordering ? 0.85 : 1
         transformOrigin: Item.Bottom
         scale: c.reordering ? 1.08 : ((dropMa.containsDrag || c.hot) ? 1.22 : (iconMa.pressed ? 0.88 : 1))
@@ -111,7 +116,7 @@ Item {
             while (it) { if (it.iconLensCtx === true) return it; it = it.parent }
             return null
         }
-        readonly property bool glassy: Theme.iconGlassAmt > 0.0001 && Theme.refraction
+        readonly property bool glassy: Theme.refraction
                                        && !Theme.lowPower && !Theme.reduceTransparency
                                        && (Theme.iconStyle === "clear" || Theme.iconStyle === "tinted")
                                        && lensCtx !== null && lensCtx.iconLensSrc !== null
@@ -120,16 +125,6 @@ Item {
             let x = 0, y = 0, it = img
             while (it && it !== img.lensCtx) { x += it.x; y += it.y; it = it.parent }
             return Qt.point(x, y)
-        }
-
-        Component { id: tintFx; IconTint {} }
-        Component {
-            id: glassFx
-            IconGlass {
-                bg: img.lensCtx ? img.lensCtx.iconLensSrc : null
-                origin: Qt.vector2d(img.lensCtx ? img.lensCtx.iconLensBaseX + img.offsIn().x : 0,
-                                    img.lensCtx ? img.lensCtx.iconLensBaseY + img.offsIn().y : 0)
-            }
         }
 
         Image {

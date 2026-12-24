@@ -112,7 +112,7 @@ Scope {
         const t = n ? times[n.id] : null
         if (!t) return ""
         const m = Math.floor((Date.now() - t.getTime()) / 60000)
-        if (m < 1) return "now"
+        if (m < 1) return Tr.t("now")
         if (m < 60) return m + "m ago"
         return Qt.formatTime(t, "HH:mm")
     }
@@ -219,6 +219,7 @@ Scope {
             width: parent.width
             spacing: 8
             property bool lensCtx: true
+            property real glassVeil: Theme.reduceTransparency ? 0 : Math.max(0.7, Theme.glassVeil)
             property var lensSrc: Theme.refractWin ? bwbd : bbackdrop
             property real lensBaseX: (bwin.screen ? bwin.screen.width : 1920) - 12 - bwin.width
             property real lensBaseY: 44
@@ -228,6 +229,7 @@ Scope {
 
                 delegate: Glass {
                     id: bn
+                    fill: Theme.glassCC
                     required property var modelData
                     readonly property var nobj: modelData ? modelData.n : null
                     readonly property bool crit: nobj ? nobj.urgency === NotificationUrgency.Critical : false
@@ -282,14 +284,14 @@ Scope {
                             width: parent.width
                             elide: Text.ElideRight
                             text: bn.nobj ? (bn.nobj.appName || "") : ""
-                            color: Theme.fg2
+                            color: Theme.glassFg2
                             font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium
                         }
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
                             text: bn.nobj ? bn.nobj.summary : ""
-                            color: Theme.fg
+                            color: Theme.glassFg
                             font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.DemiBold
                         }
                         Text {
@@ -297,7 +299,7 @@ Scope {
                             elide: Text.ElideRight
                             maximumLineCount: 1
                             text: bn.nobj ? bn.nobj.body : ""
-                            color: Theme.fg
+                            color: Theme.glassFg
                             opacity: 0.85
                             font.family: Theme.font; font.pixelSize: Theme.tCallout
                         }
@@ -369,6 +371,7 @@ Scope {
             id: panel
             anchors.fill: parent
             property bool lensCtx: true
+            property real glassVeil: Theme.reduceTransparency ? 0 : Math.max(0.7, Theme.glassVeil)
             property var lensSrc: Theme.refractWin ? wbd : backdrop
             property real lensBaseX: (win.screen ? win.screen.width : 1920) - 12 - win.width
             property real lensBaseY: 38
@@ -390,6 +393,7 @@ Scope {
                 spacing: 16
 
                 Glass {
+                    fill: Theme.glassCC
                     width: parent.width
                     height: 60 + (nc.total === 0 || nc.clearFold ? 70 : Math.max(70, Math.min(nlist.contentHeight, 340))) + 10
                     Behavior on height { enabled: nc.clearing; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
@@ -398,13 +402,13 @@ Scope {
                     Text {
                         x: 22; y: 18
                         text: Tr.t("Notifications")
-                        color: Theme.fg
+                        color: Theme.glassFg
                         font.family: Theme.font; font.pixelSize: Theme.tTitle3; font.weight: Font.Bold
                     }
                     Icon {
                         x: 130; y: 20
                         visible: nc.dnd
-                        name: Focus.icon; size: 14; color: Theme.fg2
+                        name: Focus.icon; size: 14; color: Theme.glassFg2
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 22
@@ -413,7 +417,7 @@ Scope {
                         opacity: nc.total > 0 && !nc.clearing ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 160 } }
                         text: Tr.t("Clear All")
-                        color: clearMa.containsMouse ? Theme.fg : Theme.accent
+                        color: clearMa.containsMouse ? Theme.glassFg : Theme.glassFg2
                         font.family: Theme.font; font.pixelSize: Theme.tCallout; font.weight: Font.Medium
                         MouseArea {
                             id: clearMa
@@ -432,7 +436,7 @@ Scope {
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         text: nc.dnd ? Focus.name + " · " + Focus.untilText() : Tr.t("No Notifications")
-                        color: Theme.fg2
+                        color: Theme.glassFg2
                         font.family: Theme.font; font.pixelSize: Theme.tBody
                     }
 
@@ -511,12 +515,12 @@ Scope {
                                         width: Math.min(implicitWidth, parent.width - 70)
                                         elide: Text.ElideRight
                                         text: row.modelData ? (row.modelData.appName || "") : ""
-                                        color: Theme.fg2
+                                        color: Theme.glassFg2
                                         font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium
                                     }
                                     Text {
                                         text: nc.ago(row.modelData)
-                                        color: Theme.fg2
+                                        color: Theme.glassFg2
                                         opacity: 0.8
                                         font.family: Theme.font; font.pixelSize: Theme.tSubhead
                                     }
@@ -525,14 +529,14 @@ Scope {
                                     width: parent.width
                                     elide: Text.ElideRight
                                     text: row.modelData ? row.modelData.summary : ""
-                                    color: Theme.fg
+                                    color: Theme.glassFg
                                     font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.DemiBold
                                 }
                                 Text {
                                     width: parent.width
                                     elide: Text.ElideRight
                                     text: row.modelData ? row.modelData.body : ""
-                                    color: Theme.fg
+                                    color: Theme.glassFg
                                     opacity: 0.85
                                     font.family: Theme.font; font.pixelSize: Theme.tCallout
                                 }
@@ -574,6 +578,7 @@ Scope {
                             readonly property var cell: nc.wg.ncCell(modelData, it.s)
                             readonly property var pl: nc.wg.ncPlaces.p[modelData] || { x: 0, y: 0 }
                             w: nc.wg; kind: modelData
+                            veil: Theme.reduceTransparency ? 0 : Math.max(0.7, Theme.widgetVeil, Theme.glassVeil)
                             x: pl.x; y: pl.y
                             width: cell.w; height: cell.h
                             faceW: cell.fw; faceH: cell.fh
@@ -585,11 +590,12 @@ Scope {
                     Glass {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: edT.implicitWidth + 32; height: 30; radius: 15
+                        fill: Theme.glassCC
                         hovered: edMa.containsMouse; pressed: edMa.pressed
                         Text {
                             id: edT
                             anchors.centerIn: parent
-                            text: Tr.t("Edit Widgets"); color: Theme.fg
+                            text: Tr.t("Edit Widgets"); color: Theme.glassFg
                             font.family: Theme.font; font.pixelSize: Theme.tCallout; font.weight: Font.Medium
                         }
                         MouseArea {

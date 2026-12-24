@@ -34,7 +34,7 @@ Item {
         visible: !pc.p
         anchors.centerIn: parent
         text: "Not Playing"
-        color: Theme.fg2
+        color: Theme.glassFg2
         font.family: Theme.font; font.pixelSize: Theme.tTitle3; font.weight: Font.Medium
     }
 

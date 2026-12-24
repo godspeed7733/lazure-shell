@@ -2,6 +2,8 @@ import QtQuick
 
 Item {
     id: mm
+    property color txt: Theme.fg
+    property color txt2: Theme.fg2
     property int year: 2026
     property int month: 0
     property var selected: null
@@ -27,7 +29,7 @@ Item {
         x: 2; y: 0; height: mm.titleH
         verticalAlignment: Text.AlignVCenter
         text: Tr.loc.monthName(mm.month, Locale.LongFormat)
-        color: mm.curMonth ? Theme.red : Theme.fg
+        color: mm.curMonth ? Theme.red : mm.txt
         font.family: Theme.font; font.pixelSize: mm.titleSize; font.weight: Font.Bold
         MouseArea { anchors.fill: parent; onClicked: mm.titleClicked() }
     }
@@ -41,7 +43,7 @@ Item {
                 width: mm.cell; height: mm.cell
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 text: "SMTWTFS"[(index + mm.weekStart) % 7]
-                color: Theme.fg2
+                color: mm.txt2
                 font.family: Theme.font; font.pixelSize: Math.max(9, mm.cell * 0.4); font.weight: Font.DemiBold
             }
         }
@@ -72,7 +74,7 @@ Item {
                     anchors.centerIn: parent
                     visible: c.inMonth
                     text: c.day
-                    color: c.isToday ? "white" : Theme.fg
+                    color: c.isToday ? "white" : mm.txt
                     font.family: Theme.font; font.pixelSize: Math.max(10, mm.cell * 0.44)
                     font.weight: c.isToday ? Font.Bold : Font.Normal
                 }

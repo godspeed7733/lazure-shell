@@ -256,8 +256,8 @@ in
         layerrule = blur on, match:namespace quickshell-controlcenter
         layerrule = ignore_alpha 0.11, match:namespace quickshell-controlcenter
         layerrule = no_anim on, match:namespace quickshell-controlcenter
-        layerrule = blur on, match:namespace ^quickshell-(switcher|mission|launchpad|center|banner|menu|osd|widgets|airpods|power|welcome|screentime)$
-        layerrule = ignore_alpha 0.11, match:namespace ^quickshell-(switcher|mission|launchpad|center|banner|menu|osd|widgets|airpods|power|welcome|screentime)$
+        layerrule = blur on, match:namespace ^quickshell-(switcher|mission|launchpad|center|banner|menu|osd|widgets|airpods|power|screentime)$
+        layerrule = ignore_alpha 0.11, match:namespace ^quickshell-(switcher|mission|launchpad|center|banner|menu|osd|widgets|airpods|power|screentime)$
         layerrule = no_anim on, match:namespace ^quickshell-(switcher|mission|launchpad|center|banner|menu|osd|widgets|widgetedit)$
 
         layerrule = no_anim on, match:namespace quickshell-notch

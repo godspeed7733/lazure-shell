@@ -1,9 +1,12 @@
 {
-  "version": "1.1.0",
-  "date": "2026-12-23",
+  "version": "1.2.0",
+  "date": "2026-12-24",
   "notes": [
-    "Software Update: new versions appear in a window and install with one click",
-    "Windows hide while you edit widgets",
-    "Clearer default glass"
+    "Glass app icons: Clear and Tinted",
+    "A handwritten hello and a new setup on first start",
+    "Nine new widgets: Batteries, World Clock, Up Next, Screen Time, Sunrise & Sunset, Moon, Network, Storage and Year Progress",
+    "The widget gallery shows widgets in real glass",
+    "Fixed: Night Shift now turns on, and off again",
+    "Fixed: unreadable text on glass in light mode"
   ]
 }

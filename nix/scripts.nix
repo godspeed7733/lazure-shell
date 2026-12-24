@@ -512,14 +512,12 @@ with pkgs;
   '')
 
   (pkgs.writeShellScriptBin "lazure-night-toggle" ''
-    #!/usr/bin/env bash
-    set -euo pipefail
     if pidof wlsunset >/dev/null 2>&1; then
-      pkill wlsunset
-      notify-send -i weather-clear-night "Night Shift" "Turned off"
+      pkill -x wlsunset
     else
-      setsid -f wlsunset -T 4000 -t 3500 -s 2000 -S 0600 >/dev/null 2>&1
-      notify-send -i weather-clear-night "Night Shift" "Turned on"
+      setsid -f wlsunset -T 3501 -t 3500 -S 06:00 -s 20:00 >/dev/null 2>&1
+      sleep 0.4
+      pidof wlsunset >/dev/null 2>&1 || notify-send -i weather-clear-night "Night Shift" "Could not be turned on"
     fi
   '')
 

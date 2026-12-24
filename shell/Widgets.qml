@@ -68,7 +68,7 @@ Scope {
     Timer {
         id: zoneT
         interval: 1200000; repeat: true; triggeredOnStart: true
-        running: ["dials", "quad", "city"].indexOf(w.clockStyle) >= 0 && w.wants("clock")
+        running: (["dials", "quad", "city"].indexOf(w.clockStyle) >= 0 && w.wants("clock")) || w.wants("world")
         onTriggered: if (!zoneProc.running) zoneProc.running = true
     }
 
@@ -127,7 +127,16 @@ Scope {
         notes:     { sizes: [[244, 168], [336, 168]], name: "Notes", icon: "info", color: Theme.yellow, desc: "A quick note" },
         player:    { sizes: [[340, 192]], name: "Playing", icon: "music", color: Theme.pink, desc: "Now playing with live lyrics" },
         timer:     { sizes: [[160, 160], [336, 160]], name: "Timer", icon: "hourglass", color: Theme.orange, desc: "Countdown · stretch for the rolling digits" },
-        photos:    { sizes: [[160, 160], [336, 160], [336, 336]], name: "Photos", icon: "image", color: Theme.pink, desc: "A picture from your library" }
+        photos:    { sizes: [[160, 160], [336, 160], [336, 336]], name: "Photos", icon: "image", color: Theme.pink, desc: "A picture from your library" },
+        battery:   { sizes: [[160, 160], [336, 160]], name: "Batteries", icon: "battery", color: Theme.green, desc: "This computer and your Bluetooth devices" },
+        world:     { sizes: [[160, 160], [336, 160]], name: "World Clock", icon: "web", color: Theme.orange, desc: "The time in four cities" },
+        upnext:    { sizes: [[160, 160], [336, 160]], name: "Up Next", icon: "list", color: Theme.red, desc: "Your next events" },
+        screentime: { sizes: [[160, 160], [336, 160]], name: "Screen Time", icon: "hourglass", color: Theme.purple, desc: "How long you used your apps today" },
+        sun:       { sizes: [[160, 160], [336, 160]], name: "Sunrise & Sunset", icon: "sunHigh", color: Theme.yellow, desc: "Where the sun is right now" },
+        moon:      { sizes: [[160, 160], [336, 160]], name: "Moon", icon: "moon", color: Theme.gray, desc: "The phase of the moon" },
+        network:   { sizes: [[160, 160], [336, 160]], name: "Network", icon: "wifi", color: Theme.blue, desc: "Download and upload speed" },
+        storage:   { sizes: [[160, 160], [336, 160]], name: "Storage", icon: "drive", color: Theme.gray, desc: "How much space is left" },
+        year:      { sizes: [[160, 160], [336, 160]], name: "Year Progress", icon: "grid", color: Theme.accent, desc: "Every day of the year as a dot" }
     })
     function sizesOf(id) {
         if (id === "clock") return clockStyle === "ticks" ? [clockDims.ticks, [336, 160]] : [clockDims[clockStyle]]
@@ -198,13 +207,18 @@ Scope {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")"; printf "%s" "$2" > "$1"',
                                  "_", statePath, JSON.stringify({ items: items, nc: ncItems })])
     }
-    function add(id) {
+    function freeSpot(d) {
+        const boxes = items.map(i => { const s = sz(i.id); return [i.x, i.y, s[0], s[1]] })
+        for (let x = sw - d[0] - 30; x >= 10; x -= 16)
+            for (let y = topLimit + 14; y + d[1] <= sh - 120; y += 8)
+                if (!boxes.some(b => x < b[0] + b[2] + 16 && b[0] < x + d[0] + 16 && y < b[1] + b[3] + 16 && b[1] < y + d[1] + 16)) return [x, y]
+        return [sw - d[0] - 30, topLimit + 14]
+    }
+    function add(id, s) {
         if (defs[id] === undefined || has(id)) return
-        const d = sz(id)
-        let y = topLimit + 14
-        for (const i of items) y = Math.max(y, i.y + sz(i.id)[1] + 16)
-        if (y + d[1] > sh - 120) y = topLimit + 14
-        items = items.concat([{ id: id, x: Math.round(sw - d[0] - 30), y: Math.round(y), s: 0 }])
+        const S = sizesOf(id), k = Math.max(0, Math.min(s || 0, S.length - 1))
+        const p = freeSpot(S[k])
+        items = items.concat([{ id: id, x: Math.round(p[0]), y: Math.round(p[1]), s: k }])
         ids = items.map(i => i.id)
         hidden = false
         save()
@@ -212,10 +226,8 @@ Scope {
     property var galDrag: null
     function placeAt(id, s, x, y) {
         if (defs[id] === undefined) return
-        if (!has(id)) {
-            add(id)
-            if (s > 0) resize(id, s)
-        } else if (sizeIdx(id) !== s) resize(id, s)
+        if (!has(id)) add(id, s)
+        else if (sizeIdx(id) !== s) resize(id, s)
         if (x >= 0) {
             const d = sz(id)
             const p = snapPos(id, x, y, d)
@@ -434,10 +446,11 @@ Scope {
     property var cpuHist: []
     property real mem: 0
     property int bat: -1
+    property bool batPlugged: false
     property var lastCpu: null
     Process {
         id: sysProc
-        command: ["sh", "-c", "head -n1 /proc/stat; grep -E '^(MemTotal|MemAvailable)' /proc/meminfo; cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1 | sed 's/^/bat /'"]
+        command: ["sh", "-c", "head -n1 /proc/stat; grep -E '^(MemTotal|MemAvailable)' /proc/meminfo; cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1 | sed 's/^/bat /'; cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1 | sed 's/^/st /'"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let tot = 0, avail = 0
@@ -457,14 +470,15 @@ Scope {
                     } else if (l.startsWith("MemTotal")) tot = parseInt(l.split(/\s+/)[1])
                     else if (l.startsWith("MemAvailable")) avail = parseInt(l.split(/\s+/)[1])
                     else if (l.startsWith("bat ")) w.bat = parseInt(l.slice(4))
+                    else if (l.startsWith("st ")) w.batPlugged = l.slice(3).trim() !== "Discharging"
                 }
                 if (tot > 0) w.mem = 1 - avail / tot
             }
         }
     }
     Timer {
-        interval: 3000; repeat: true; triggeredOnStart: true
-        running: w.wants("system")
+        interval: w.wants("system") ? 3000 : 30000; repeat: true; triggeredOnStart: true
+        running: w.wants("system") || w.wants("battery")
         onTriggered: if (!sysProc.running) sysProc.running = true
     }
 
