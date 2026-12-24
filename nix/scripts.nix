@@ -338,7 +338,7 @@ with pkgs;
     W="$(hyprctl clients -j | jq -c --argjson p "$P" --argjson wss "$WS" '
       [ .[] | select(.mapped and (.workspace.id as $w | $wss | index($w))
                      and $p.x >= .at[0] and $p.x < (.at[0] + .size[0])
-                     and $p.y >= .at[1] and $p.y < (.at[1] + .size[1])) ]
+                     and $p.y >= (.at[1] - (if ((.tags // []) | index("titlebar")) then 30 else 0 end)) and $p.y < (.at[1] + .size[1])) ]
       | sort_by([(if .floating then 0 else 1 end), .focusHistoryID]) | .[0] // empty' 2>/dev/null)"
     if [ -n "$W" ]; then echo "$W"; else hyprctl activewindow -j; fi
   '')
@@ -352,6 +352,20 @@ with pkgs;
     LAYOUT="$(cat "$HOME/.local/state/lazure-settings/layout" 2>/dev/null)"
     if [ "$FS" != 0 ] || { [ "$FL" != true ] && [ "$LAYOUT" = tiling ]; }; then exec hyprctl dispatch fullscreen 1; fi
     exec lazure-arrange zoom
+  '')
+
+  (pkgs.writeShellScriptBin "lazure-titlebars" ''
+    #!/usr/bin/env bash
+    hyprctl clients -j | jq -r --arg a "''${1:-}" '.[] | select(.mapped and .size[1] >= 200 and ($a == "" or .address == $a) and ((.tags // []) | index("titlebar") | not))
+      | "\(.address) \(.pid) \(.class | ascii_downcase | gsub(" "; "_"))"' | while read -r a pid cls; do
+      case "$cls" in
+        *quickshell*|kitty|steam*|"") continue ;;
+        spotify|mpv) ;;
+        *) grep -qE 'libQt[56]Gui' "/proc/$pid/maps" 2>/dev/null || continue ;;
+      esac
+      hyprctl dispatch tagwindow +titlebar "address:$a" >/dev/null
+      lazure-arrange fit "$a" </dev/null
+    done
   '')
 
   (pkgs.writeShellScriptBin "lazure-close-window" ''

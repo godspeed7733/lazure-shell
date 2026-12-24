@@ -221,6 +221,15 @@ in
         size = lib.mkDefault 24;
         gtk.enable = true;
       };
+      xdg.configFile."gtk-4.0/lazure-buttons.css".source = ./gtk-buttons.css;
+      home.activation.lazureGtkButtons = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        f="$HOME/.config/gtk-4.0/gtk.css"
+        if [ ! -L "$f" ] && ! grep -qs lazure-buttons "$f"; then
+          run mkdir -p "$HOME/.config/gtk-4.0"
+          old="$(cat "$f" 2>/dev/null || true)"
+          printf "@import 'lazure-buttons.css';\n%s\n" "$old" > "$f.new" && run mv "$f.new" "$f"
+        fi
+      '';
     })
 
     (lib.mkIf cfg.defaultApps.enable {

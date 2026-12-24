@@ -44,6 +44,7 @@ ShellRoot {
     GameMode {}
     CursorShake {}
     WinLights {}
+    TitleBars {}
     BtPair {}
     PowerDialog {}
     Welcome {}

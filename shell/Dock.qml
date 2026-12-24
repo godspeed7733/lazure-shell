@@ -24,6 +24,7 @@ Scope {
     }
     property int bottomMargin: 6
     property bool magnify: true
+    property var recentList: []
     property bool showDivider: true
     property bool showDots: true
     property bool bounceOn: true
@@ -87,6 +88,7 @@ Scope {
     Timer { id: bounceTimeout; interval: 12000; onTriggered: dock.bounceRun = false }
 
     onItemsChanged: {
+        Qt.callLater(noteRecent)
         if (!bounceRun) return
         for (const it of items)
             if (it.key === bounceKey && it.wins && it.wins.length > 0) { bounceRun = false; return }
@@ -155,6 +157,18 @@ Scope {
             try {
                 const a = JSON.parse(pinFile.text())
                 if (Array.isArray(a)) dock.pinnedList = a.filter(x => typeof x === "string").map(x => x === "org.gnome.Nautilus" ? "lazure-files" : x)
+            } catch (e) {}
+        }
+    }
+
+    FileView {
+        id: recentFile
+        path: dock.stateDir + "/dock-recent.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const a = JSON.parse(recentFile.text())
+                if (Array.isArray(a)) dock.recentList = a.filter(x => typeof x === "string")
             } catch (e) {}
         }
     }
@@ -357,6 +371,20 @@ Scope {
     }
 
     function setPinned(list) { pinnedList = list; savePinned() }
+    function setRecent(list) {
+        recentList = list
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$2" && printf "%s" "$1" > "$2/dock-recent.json"', "_", JSON.stringify(list), stateDir])
+    }
+    function forgetRecent(it) { setRecent(recentList.filter(k => k !== it.appId)) }
+    function noteRecent() {
+        const run = items.filter(x => x.kind === "app" && !x.pinned && x.wins.length > 0 && (x.entry ? !x.entry.noDisplay : !!fallbackApps[x.appId]))
+        const add = run.map(x => x.appId).filter(k => recentList.indexOf(k) < 0)
+        if (add.length === 0) return
+        const list = recentList.concat(add)
+        let over = items.length + 1 - Math.floor(win.width / (iconSize + gap))
+        const live = run.map(x => x.appId)
+        setRecent(list.filter(k => live.indexOf(k) >= 0 || over-- <= 0))
+    }
 
     property int dragFrom: -1
     property int dragTo: -1
@@ -386,6 +414,7 @@ Scope {
         dragFrom = -1; dragTo = -1; overTrash = false
         if (toTrash) {
             if (it.pinned) setPinned(pinnedList.filter(k => k !== key))
+            else forgetRecent(it)
             return
         }
         if (to < 0 || to === from) return
@@ -429,6 +458,7 @@ Scope {
         out.push({ id: "open", text: it.wins.length > 0 ? Tr.t("New Window") : Tr.t("Open") })
         out.push({ id: "sep" })
         out.push({ id: "pin", text: it.pinned ? Tr.t("Remove from Dock") : Tr.t("Keep in Dock") })
+        if (!it.pinned && it.wins.length === 0) out.push({ id: "forget", text: Tr.t("Remove from Dock") })
         if (it.wins.length > 0) {
             out.push({ id: "sep" })
             out.push({ id: "hide", text: Tr.t("Hide") })
@@ -468,6 +498,7 @@ Scope {
             if (anim.length) dock.genie.minimizeAll(anim)
             if (cmds.length && dock.genie) dock.genie.syncMins()
         }
+        else if (e.id === "forget") forgetRecent(it)
         else if (e.id === "pin") {
             if (it.pinned) setPinned(pinnedList.filter(k => k !== it.pinKey))
             else setPinned(pinnedList.concat([it.pinKey]))
@@ -601,18 +632,24 @@ Scope {
         }
         const extra = {}
         const extras = []
+        const addExtra = id => {
+            const e = lookup(id)
+            extra[id] = { kind: "app", key: "r:" + id, pinKey: e ? e.id : id, pinned: false,
+                          entry: e, appId: id,
+                          name: e ? e.name : (fallbackApps[id] ? fallbackApps[id].name : id),
+                          icon: e ? e.icon : (fallbackApps[id] ? fallbackApps[id].icon : id), wins: [] }
+            extras.push(extra[id])
+        }
+        for (const id of recentList) {
+            const e = lookup(id)
+            if (extra[id] || (!e && !fallbackApps[id]) || out.some(x => x.appId === (e ? e.id : id))) continue
+            addExtra(id)
+        }
         for (let i = 0; i < tl.length; i++) {
             if (used[i]) continue
             const id = winKey(tl[i])
             if (!id) continue
-            if (!extra[id]) {
-                const e = lookup(id)
-                extra[id] = { kind: "app", key: "r:" + id, pinKey: e ? e.id : id, pinned: false,
-                              entry: e, appId: id,
-                              name: e ? e.name : (fallbackApps[id] ? fallbackApps[id].name : id),
-                              icon: e ? e.icon : (fallbackApps[id] ? fallbackApps[id].icon : id), wins: [] }
-                extras.push(extra[id])
-            }
+            if (!extra[id]) addExtra(id)
             extra[id].wins.push(tl[i])
         }
         if (extras.length > 0) {

@@ -42,6 +42,7 @@ HotCorners 1.0 HotCorners.qml
 NotificationCenter 1.0 NotificationCenter.qml
 TopBar 1.0 TopBar.qml
 WinLights 1.0 WinLights.qml
+TitleBars 1.0 TitleBars.qml
 BtPair 1.0 BtPair.qml
 OSD 1.0 OSD.qml
 Screenshot 1.0 Screenshot.qml

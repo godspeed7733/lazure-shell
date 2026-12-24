@@ -8,6 +8,7 @@ def usable($m):
   | (if (($m.transform // 0) % 2) == 1 then [($m.height / $s), ($m.width / $s)] else [($m.width / $s), ($m.height / $s)] end) as $wh
   | ($m.reserved // [0,0,0,0]) as $r
   | {x: ($m.x + $r[0]), y: ($m.y + $r[1]), w: ($wh[0] - $r[0] - $r[2]), h: ($wh[1] - $r[1] - $r[3])};
+def bar: if ((.tags // []) | index("titlebar")) then 30 else 0 end;
 def fs: (.fullscreen // 0) | if type == "boolean" then (if . then 1 else 0 end) else . end;
 '
 near() { local d=$(( $1 - $2 )); [ "${d#-}" -le "${3:-6}" ]; }
@@ -18,7 +19,7 @@ info() {
   jq -r --arg a "$a" --argjson mons "$(hyprctl monitors -j)" "$JQ_DEFS"'
     [ .[] | select(.address == $a and .mapped and fs == 0) ][0] // empty
     | . as $c | ([ $mons[] | select(.id == $c.monitor) ][0] // $mons[0]) as $m | usable($m) as $u
-    | "\($c.address) \($c.at[0]) \($c.at[1]) \($c.size[0]) \($c.size[1]) \($u.x|floor) \($u.y|floor) \($u.w|floor) \($u.h|floor) \($c.floating)"
+    | "\($c.address) \($c.at[0]) \($c.at[1] - ($c | bar)) \($c.size[0]) \($c.size[1] + ($c | bar)) \($u.x|floor) \($u.y|floor) \($u.w|floor) \($u.h|floor) \($c.floating) \($c | bar)"
   ' <<<"$(hyprctl clients -j)"
 }
 
@@ -26,7 +27,8 @@ place() {
   local a="$1" x="$2" y="$3" w="$4" h="$5" cur
   cur="$(info "$a")"; [ -n "$cur" ] || return 0
   set -- $cur
-  local x0="$2" y0="$3" w0="$4" h0="$5"
+  local b="${11}"; local x0="$2" y0=$(($3 + b)) w0="$4" h0=$(($5 - b))
+  y=$((y + b)); h=$((h - b))
   date +%s%3N > "$RUN/last"
   local lock="$RUN/lock-${a#0x}"
   if ! mkdir "$lock" 2>/dev/null; then
@@ -47,7 +49,7 @@ place() {
     sleep 0.04
     n="$(info "$a")"; [ -n "$n" ] || break
     set -- $n
-    if [ "$4" = "$w" ] && [ "$5" = "$h" ] && [ "$2" = "$x" ] && [ "$3" = "$y" ]; then break; fi
+    if [ "$4" = "$w" ] && [ "$5" = $((h + b)) ] && [ "$2" = "$x" ] && [ "$3" = $((y - b)) ]; then break; fi
     hyprctl --batch "dispatch resizewindowpixel exact $w $h,address:$a ; dispatch movewindowpixel exact $x $y,address:$a" >/dev/null 2>&1
   done
   ( sleep 0.3; hyprctl dispatch setprop "address:$a" no_anim 0 >/dev/null 2>&1 ) &
@@ -110,6 +112,9 @@ arrange() {
       else
         tile "$a" "$lx" "$ty" "$fw" "$fh"
       fi ;;
+    fit)
+      rm -f "$st"
+      if [ "$y" -lt "$uy" ] || [ $((y + h)) -gt $((uy + uh)) ]; then LAZURE_ARRANGE_ANIM=0 back "$a" "$x" "$y" "$w" "$h"; fi ;;
     restore)
       [ -e "$st" ] || return 0
       set -- $(cat "$st"); rm -f "$st"
@@ -124,10 +129,10 @@ case "${1:-}" in
   ;;&
   press)
     P="$(hyprctl cursorpos -j 2>/dev/null)"
-    hyprctl clients -j | jq -r --argjson p "$P" --argjson ws "$(hyprctl monitors -j | jq -c '[.[].activeWorkspace.id]')" '
-      [ .[] | select(.mapped and .floating and (.workspace.id as $w | $ws | index($w))
-               and $p.x >= .at[0] and $p.x < (.at[0] + .size[0]) and $p.y >= .at[1] and $p.y < (.at[1] + .size[1])) ]
-      | sort_by(.focusHistoryID) | .[0] // empty | "\(.address) \(.at[0]) \(.at[1]) \(.size[0]) \(.size[1])"' > "$RUN/press" 2>/dev/null
+    hyprctl clients -j | jq -r --arg a "${2:-}" --argjson p "$P" --argjson ws "$(hyprctl monitors -j | jq -c '[.[].activeWorkspace.id]')" "$JQ_DEFS"'
+      [ .[] | select(.mapped and .floating and (.workspace.id as $w | $ws | index($w)))
+        | select(if $a != "" then .address == $a else $p.x >= .at[0] and $p.x < (.at[0] + .size[0]) and $p.y >= (.at[1] - bar) and $p.y < (.at[1] + .size[1]) end) ]
+      | sort_by(.focusHistoryID) | .[0] // empty | "\(.address) \(.at[0]) \(.at[1] - bar) \(.size[0]) \(.size[1] + bar)"' > "$RUN/press" 2>/dev/null
     date +%s%3N >> "$RUN/press"
     ;;
   release)
@@ -167,7 +172,7 @@ case "${1:-}" in
       place "$a" "$nx" "$ny" "$w0" "$h0"
     fi
     ;;
-  left|right|top|bottom|tl|tr|bl|br|fill|center|restore|zoom) arrange "$1" "${2:-}" ;;
+  left|right|top|bottom|tl|tr|bl|br|fill|center|restore|zoom|fit) arrange "$1" "${2:-}" ;;
   *) echo "usage: lazure-arrange left|right|top|bottom|tl|tr|bl|br|fill|center|restore|zoom [address] | press | release"; exit 1 ;;
 esac
 exit 0

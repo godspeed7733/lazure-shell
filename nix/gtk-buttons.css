@@ -1,0 +1,15 @@
+windowcontrols > button.close, windowcontrols > button.minimize, windowcontrols > button.maximize {
+  min-width: 13px; min-height: 13px; padding: 4px; margin: 0; background: none; box-shadow: none;
+}
+windowcontrols > button.close > image, windowcontrols > button.minimize > image, windowcontrols > button.maximize > image {
+  min-width: 13px; min-height: 13px; padding: 0; border-radius: 99px; -gtk-icon-size: 9px;
+  color: transparent; transition: none;
+}
+windowcontrols > button.close > image    { background: #ff5f57; box-shadow: inset 0 0 0 0.5px #e0443e; }
+windowcontrols > button.minimize > image { background: #febc2e; box-shadow: inset 0 0 0 0.5px #dea123; }
+windowcontrols > button.maximize > image { background: #28c840; box-shadow: inset 0 0 0 0.5px #1aab29; }
+windowcontrols:hover > button > image { color: rgba(0, 0, 0, 0.55); }
+windowcontrols > button:active > image { filter: brightness(0.85); }
+windowcontrols:backdrop:not(:hover) > button > image { background: rgba(142, 142, 147, 0.5); box-shadow: none; }
+windowcontrols > button:disabled > image { background: rgba(142, 142, 147, 0.5); box-shadow: none; opacity: 1; color: transparent !important; }
+windowcontrols > button:disabled { opacity: 1; }

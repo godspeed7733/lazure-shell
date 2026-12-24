@@ -8,6 +8,15 @@ in
       enable = true;
       configType = "hyprlang";
 
+      plugins = [ (pkgs.hyprlandPlugins.hyprbars.overrideAttrs {
+        postPatch = ''
+          sed -i -e '/Dragging initiated on/a Config::Supplementary::executor()->spawn(std::format("lazure-arrange press 0x{:x}", (uintptr_t)m_pWindow.lock().get()));' \
+                 -e '/Dragging ended on/a Config::Supplementary::executor()->spawn("lazure-arrange release");' \
+                 -e '/::onMouseButton/,/return;/s/!inputIsValid()/!m_bDraggingThis \&\& !inputIsValid()/' \
+                 -e '/::handleUpEvent/,/return;/s/if (m_pWindow/if (!m_bDraggingThis \&\& m_pWindow/' barDeco.cpp
+        '';
+      }) ];
+
       settings = {
         "$mod" = "SUPER";
         monitor = lib.mkDefault ",preferred,auto,1";
@@ -194,6 +203,33 @@ in
           match:float = yes
           opacity = 1.0 override 1.0 override
         }
+        # hyprlang noerror true
+        plugin {
+          hyprbars {
+            bar_height = 30
+            bar_color = rgb(2b2b2d)
+            col.text = rgb(dcdcdf)
+            bar_text_size = 11
+            bar_text_font = Inter
+            bar_text_weight = semibold
+            bar_text_align = center
+            bar_buttons_alignment = left
+            bar_part_of_window = true
+            bar_precedence_over_border = true
+            bar_padding = 14
+            bar_button_padding = 8
+            icon_on_hover = true
+            inactive_button_color = rgba(8e8e9380)
+            on_double_click = lazure-zoom
+            hyprbars-button = rgb(ff5f57), 13, ×, hyprctl dispatch killactive, rgba(0000008c)
+            hyprbars-button = rgb(febc2e), 13, −, lazure-ipc genie minimize, rgba(0000008c)
+            hyprbars-button = rgb(28c840), 13, +, lazure-zoom, rgba(0000008c)
+          }
+        }
+        windowrule = hyprbars:no_bar 1, match:tag negative:titlebar
+        windowrule = hyprbars:bar_color rgb(121212), match:class (?i)spotify
+        windowrule = hyprbars:title_color rgb(dcdcdf), match:class (?i)spotify
+        # hyprlang noerror false
         windowrule = float on, match:title (?i)uxplay
         windowrule = center on, match:title (?i)uxplay
         windowrule = size 420 860, match:title (?i)uxplay

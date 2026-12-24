@@ -1,12 +1,10 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "date": "2026-12-24",
   "notes": [
-    "Glass app icons: Clear and Tinted",
-    "A handwritten hello and a new setup on first start",
-    "Nine new widgets: Batteries, World Clock, Up Next, Screen Time, Sunrise & Sunset, Moon, Network, Storage and Year Progress",
-    "The widget gallery shows widgets in real glass",
-    "Fixed: Night Shift now turns on, and off again",
-    "Fixed: unreadable text on glass in light mode"
+    "Title bars with close, minimise and zoom buttons for Spotify and Qt apps (log out and back in once after updating)",
+    "Coloured window buttons in GNOME apps",
+    "Apps you quit stay in the Dock until you remove them",
+    "Windows snap to the screen edges when dragged by the new title bar"
   ]
 }
