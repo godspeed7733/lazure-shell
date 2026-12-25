@@ -190,8 +190,14 @@ Scope {
     function bringBack() {
         if (!act || act.kind !== "away") return
         const a = act
-        showAct({ kind: "audio", icon: "headphones", color: "white", title: a.title, img: a.img, right: Tr.t("Connecting…"), level: -1 }, 14000)
-        Quickshell.execDetached(["lazure-audio-reclaim", "now", a.mac])
+        showAct({ kind: "audio", icon: "headphones", color: "white", title: a.title, img: a.img, right: Tr.t("Connecting…"), level: -1, mac: a.mac }, 50000)
+        BtConnect.start(a.mac)
+    }
+    Connections {
+        target: BtConnect
+        function onDone(mac, ok) {
+            if (!ok && notch.act && notch.act.mac === mac) notch.showAct(Object.assign({}, notch.act, { right: Tr.t("Couldn’t connect") }), 3500)
+        }
     }
     function hud(kind, level, muted) {
         const v = Math.max(0, Math.min(1, level))

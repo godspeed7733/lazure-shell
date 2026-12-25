@@ -246,7 +246,7 @@ Column {
                 required property int index
                 readonly property var d: modelData
                 readonly property string addr: bs.addrOf(d)
-                readonly property bool busy: d.state === BluetoothDeviceState.Connecting
+                readonly property bool busy: BtConnect.addr === d.address || d.state === BluetoothDeviceState.Connecting
                                           || d.state === BluetoothDeviceState.Disconnecting
                 width: parent.width
 
@@ -272,7 +272,7 @@ Column {
                                     Quickshell.execDetached(["lazure-audio-reclaim", "off"])
                                     mr.d.disconnect()
                                 } else {
-                                    mr.d.connect()
+                                    BtConnect.connect(mr.d)
                                 }
                             }
                         }
@@ -310,7 +310,7 @@ Column {
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             text: mr.busy ? (mr.d.connected ? Tr.t("Disconnecting…") : Tr.t("Connecting…"))
-                                          : (mr.d.connected ? Tr.t("Connected") : Tr.t("Not Connected"))
+                                          : (mr.d.connected ? Tr.t("Connected") : BtConnect.failed === mr.d.address ? Tr.t("Couldn’t connect") : Tr.t("Not Connected"))
                                             + (mr.d.connected && mr.d.batteryAvailable
                                                ? " · " + Math.round(mr.d.battery * 100) + "%" : "")
                             color: Theme.fg2; font.family: Theme.font; font.pixelSize: Theme.tSubhead

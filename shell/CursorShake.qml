@@ -6,7 +6,6 @@ import Quickshell.Wayland
 Scope {
     id: cs
 
-    property bool enabled: true
     property string src: ""
     property real iw: 0
     property real ih: 0
@@ -24,18 +23,9 @@ Scope {
     property real k: 1
     Behavior on k { NumberAnimation { duration: cs.level > 0 ? 220 : 280; easing.type: Easing.OutCubic } }
 
-    FileView {
-        path: Quickshell.env("HOME") + "/.local/state/lazure-settings/cursor-shake"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: cs.enabled = text().trim() !== "off"
-        onLoadFailed: cs.enabled = true
-    }
-
     Process {
         id: daemon
-        running: cs.enabled
+        running: true
         command: ["lazure-cursor-shake-daemon"]
         stdout: SplitParser {
             onRead: line => {
@@ -50,6 +40,8 @@ Scope {
                 case "h": cs.shown = false; cs.level = 0; cs.k = 1; break
                 case "a": cs.armed = true; break
                 case "d": cs.armed = false; break
+                case "z": LocalIpc.run(["tilemenu", "show", f[1], f[2], f[3]]); break
+                case "y": LocalIpc.run(["tilemenu", "left"]); break
                 case "img":
                     if (f[1] === "-") { cs.src = ""; cs.iw = 24; cs.ih = 24; cs.xh = 4; cs.yh = 2; cs.nom = 24; break }
                     cs.src = "file://" + f[1] + "?" + Date.now()
@@ -58,9 +50,9 @@ Scope {
                 }
             }
         }
-        onExited: { cs.shown = false; cs.armed = false; if (cs.enabled) retry.restart() }
+        onExited: { cs.shown = false; cs.armed = false; retry.restart() }
     }
-    Timer { id: retry; interval: 3000; onTriggered: if (cs.enabled && !daemon.running) daemon.running = true }
+    Timer { id: retry; interval: 3000; onTriggered: if (!daemon.running) daemon.running = true }
 
     Variants {
         model: Quickshell.screens

@@ -40,7 +40,7 @@ Scope {
     onPodChanged: if (pod && !modelP.running) modelP.running = true
     readonly property bool confirmedMine: pod !== null && (podConnected || (lastMac !== "" && lastMac.toUpperCase() === (pod.address || "").toUpperCase()))
     readonly property bool foreign: pod === null || (podModel !== "" && adv.mid !== undefined && adv.mid !== "" && adv.mid !== podModel)
-    property bool connFailed: false
+    readonly property bool connFailed: pod !== null && BtConnect.failed === pod.address
     readonly property bool podConnected: pod !== null && pod.connected
     readonly property bool powered: Bluetooth.defaultAdapter !== null && Bluetooth.defaultAdapter.enabled
     property bool paused: false
@@ -56,7 +56,7 @@ Scope {
         "0920": { n: "Beats Solo3", k: "max" }, "1020": { n: "Beats Flex", k: "standard" }
     })
     property bool popup: false
-    property bool busy: false
+    readonly property bool busy: pod !== null && BtConnect.addr === pod.address
     property double lastShown: 0
 
     IpcHandler {
@@ -74,7 +74,7 @@ Scope {
         function status(): string {
             return "pod=" + (ap.pod ? ap.pod.address + " " + (ap.pod.deviceName || ap.pod.name) : "none") + " connected=" + ap.podConnected
                  + " powered=" + ap.powered + " watching=" + ap.watching + " watcherRunning=" + watcher.running
-                 + " locked=" + ScreenTime.locked + " busy=" + ap.busy + " tries=" + ap.connTries + " pods=" + ap.pods.length + " devs=" + ap.devs.length + " present=" + ap.present + " popup=" + ap.popup + " lid=" + ap.lastLid + " rssiMin=" + ap.rssiMin + " lastAdv=" + JSON.stringify(ap.adv)
+                 + " locked=" + ScreenTime.locked + " busy=" + ap.busy + " pods=" + ap.pods.length + " devs=" + ap.devs.length + " present=" + ap.present + " popup=" + ap.popup + " lid=" + ap.lastLid + " rssiMin=" + ap.rssiMin + " lastAdv=" + JSON.stringify(ap.adv)
         }
         function setRssi(v: int): void { ap.rssiMin = v }
         function lost(mac: string): void { ap.lostMac = mac; lostT.restart() }
@@ -96,7 +96,7 @@ Scope {
     property bool dismissed: false
     function dismiss() { dismissed = true; popup = false; hideT.stop() }
     Timer {
-        interval: 500; repeat: true; running: ap.popup && ap.present
+        interval: 500; repeat: true; running: ap.popup && ap.present && !ap.busy
         onTriggered: {
             const quiet = Date.now() - ap.lastSeen
             if (quiet > (ap.podConnected ? 6000 : 2500)) {
@@ -108,15 +108,14 @@ Scope {
     }
     Timer {
         interval: 2000; repeat: true; running: ap.present
-        onTriggered: if (!ap.podConnected && Date.now() - ap.lastSeen > ap.absentMs) {
+        onTriggered: if (!ap.podConnected && !ap.busy && Date.now() - ap.lastSeen > ap.absentMs) {
             if (ap.debug) console.log("airpods: case closed (no adverts)")
             ap.present = false; ap.popup = false; ap.lastLid = -2; ap.dismissed = false; hideT.stop()
         }
     }
     function showPopup(test, fromConn) {
         if (!test && dismissed) return
-        busy = false
-        connFailed = false
+        BtConnect.failed = ""
         popup = true
         if (test) hideT.restart(); else hideT.stop()
         if (autoConnect && !fromConn && !podConnected && !foreign) doConnect()
@@ -147,33 +146,22 @@ Scope {
             LocalIpc.run(["settings", "openPage", "bluetooth"])
             return
         }
-        busy = true
-        connFailed = false
-        connTries = 0
         try { if (!pod.trusted) pod.trusted = true } catch (e) {}
-        pod.connect()
-        connT.restart()
-        hideT.interval = 22000
-        hideT.restart()
+        hideT.stop()
+        BtConnect.connect(pod)
     }
-    property int connTries: 0
-    Timer {
-        id: connT; interval: 5000
-        onTriggered: {
-            if (!ap.pod || ap.pod.connected || !ap.busy) return
-            if (ap.connTries >= 2) { ap.busy = false; ap.connFailed = true; console.log("airpods: connect failed"); return }
-            ap.connTries++
-            console.log("airpods: connect retry", ap.connTries)
-            Quickshell.execDetached(["bluetoothctl", "connect", ap.pod.address])
-            connT.restart()
+    Connections {
+        target: BtConnect
+        function onDone(mac, ok) {
+            if (!ap.pod || mac !== ap.pod.address) return
+            ap.lastSeen = Date.now()
+            if (!ok) { console.log("airpods: connect failed"); hideT.restart() }
         }
     }
     Timer { id: hideT; interval: 12000; onTriggered: { ap.popup = false; hideT.interval = 12000 } }
     onPodConnectedChanged: {
         console.log("airpods: connected =", podConnected)
         if (podConnected) {
-            busy = false
-            connFailed = false
             hideT.interval = 5000
             if (popup) hideT.restart()
             else if (!dismissed) { popup = true; hideT.restart() }
@@ -454,6 +442,7 @@ Scope {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter; y: 44
                     text: ap.podConnected ? Tr.t("Connected") : ap.connFailed ? Tr.t("Connection Failed")
+                        : ap.busy && BtConnect.slow ? Tr.t("Connected to another device")
                         : ap.foreign ? Tr.t("Not Your AirPods") : (ap.confirmedMine ? ap.adv.modelName : Tr.t("Nearby"))
                     color: Theme.glassFg2
                     font.family: Theme.font; font.pixelSize: Theme.tBody

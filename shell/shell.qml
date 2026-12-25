@@ -43,6 +43,7 @@ ShellRoot {
     StageStrip {}
     GameMode {}
     CursorShake {}
+    TileMenu {}
     WinLights {}
     TitleBars {}
     BtPair {}

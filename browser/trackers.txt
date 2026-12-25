@@ -1,0 +1,10 @@
+doubleclick.net googlesyndication.com googleadservices.com google-analytics.com googletagmanager.com googletagservices.com adservice.google.com
+connect.facebook.net facebook.net ads-twitter.com analytics.twitter.com ads.linkedin.com snap.licdn.com px.ads.linkedin.com analytics.tiktok.com bat.bing.com clarity.ms
+adnxs.com adsrvr.org criteo.com criteo.net casalemedia.com pubmatic.com rubiconproject.com openx.net indexww.com taboola.com outbrain.com smartadserver.com
+amazon-adsystem.com adform.net adform.com bidswitch.net 3lift.com sharethrough.com teads.tv yieldlab.net yieldmo.com gumgum.com media.net contextweb.com sovrn.com lijit.com
+scorecardresearch.com quantserve.com quantcount.com chartbeat.com chartbeat.net moatads.com doubleverify.com adsafeprotected.com krxd.net bluekai.com demdex.net everesttech.net
+omtrdc.net 2o7.net rlcdn.com agkn.com tapad.com mathtag.com turn.com exelator.com eyeota.net crwdcntrl.net id5-sync.com liadm.com adsymptotic.com bounceexchange.com
+hotjar.com hotjar.io fullstory.com mouseflow.com luckyorange.com crazyegg.com inspectlet.com mixpanel.com amplitude.com segment.io segment.com heapanalytics.com
+gemius.pl gemius.hu adocean.pl adverticum.net adaptivemedia.hu performax.cz onetag-sys.com smaato.net inmobi.com adcolony.com unityads.unity3d.com
+popads.net popcash.net propellerads.com adsterra.com exoclick.com exosrv.com juicyads.com mgid.com revcontent.com zemanta.com ligatus.com
+mc.yandex.ru an.yandex.ru top-fwz1.mail.ru counter.yadro.ru statcounter.com histats.com branch.io app-measurement.com adjust.com appsflyer.com

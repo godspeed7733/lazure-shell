@@ -547,25 +547,17 @@ Scope {
         const sh = win.screen ? win.screen.height : 0
         return { x: p.x, y: sh - win.height + glass.y + glass.height / 2 }
     }
-    function iconPoint(tl, addr, minimizing) {
-        if (addr) {
-            for (let i = 0; i < items.length; i++) {
-                if (items[i].kind !== "min" || items[i].addr !== addr) continue
-                const it = itemRep.itemAt(i)
-                if (!it) break
-                return pointAt(it, it.width / 2)
-            }
-            if (minimizing) {
-                let idx = -1, trashIdx = -1
-                for (let i = 0; i < items.length; i++) {
-                    if (items[i].key === "divtrash") { idx = i; break }
-                    if (items[i].key === "trash" && trashIdx < 0) trashIdx = i
-                }
-                if (idx < 0) idx = trashIdx
-                const it = idx >= 0 ? itemRep.itemAt(idx) : null
-                if (it) return pointAt(it, iconSize / 2 - (iconSize + gap) / 2)
-            }
-        }
+    function minRect(addr, screen) {
+        if (win.screen !== screen) return null
+        const it = itemRep.itemAt(items.findIndex(x => x.kind === "min" && x.addr === addr))
+        if (!it) return null
+        const p = it.mapToItem(null, it.width / 2, it.height - it.iconSize * it.fa / 2)
+        const y0 = screen.height - win.height
+        return { cx: p.x, cy: y0 + p.y, box: it.thumbSize, top: y0 + glass.y }
+    }
+    readonly property int slotIdx: genie && genie.flying !== "" ? items.findIndex(x => x.kind === "min" && x.addr === genie.flying) : -1
+    readonly property real slotCut: slotIdx >= 0 ? (1 - genie.slotK) * (iconSize + gap) : 0
+    function iconPoint(tl) {
         for (let i = 0; i < items.length; i++) {
             const w = items[i].wins
             if (!w) continue
@@ -656,7 +648,7 @@ Scope {
             if (showDivider && out.length > 0) out.push({ kind: "div", key: "div" })
             for (const x of extras) out.push(x)
         }
-        out.push({ kind: "sep" })
+        out.push({ kind: "sep", key: "sep" })
         out.push({ kind: "folder", key: "downloads", name: Tr.t("Downloads"), icon: "folder-download",
                    cmd: ["lazure-files", Quickshell.env("HOME") + "/Downloads"] })
         if (genie) {
@@ -748,7 +740,7 @@ Scope {
             }
 
             readonly property real w0: dock.items.length * (dock.iconSize + dock.gap) - dock.gap
-                                       - dock.sepCount * (dock.iconSize - dock.sepW)
+                                       - dock.sepCount * (dock.iconSize - dock.sepW) - dock.slotCut
             readonly property real u: hover.point.position.x - (width - w0) / 2
             readonly property real rowX: (width - w0) / 2
             readonly property bool mag: hover.hovered && dock.magnify && !dock.dragging
@@ -789,10 +781,11 @@ Scope {
 
                     Repeater {
                         id: itemRep
-                        model: dock.items
+                        model: ScriptModel { values: dock.items; objectProp: "key" }
                         delegate: DockItem {
                             genie: dock.genie
                             iconSize: dock.iconSize
+                            slotShift: dock.slotIdx >= 0 && index > dock.slotIdx ? dock.slotCut : 0
                             fill: dock.iconFill
                             norm: dock.normOf(Theme.appIcon(modelData.icon))
                             gap: dock.gap

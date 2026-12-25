@@ -59,7 +59,8 @@ Item {
     readonly property bool isMin: modelData.kind === "min"
     readonly property bool running: modelData.wins !== undefined && modelData.wins.length > 0
 
-    readonly property real x0: index * (iconSize + gap) - (modelData.sepsBefore || 0) * (iconSize - sepW)
+    property real slotShift: 0
+    readonly property real x0: index * (iconSize + gap) - (modelData.sepsBefore || 0) * (iconSize - sepW) - slotShift
     readonly property real center0: x0 + (isLine ? sepW : iconSize) / 2
     readonly property real f: (!isLine && magOn)
         ? 1 + (magMax - 1) * Math.exp(-Math.pow(mouseU - center0, 2) / (2 * sigma * sigma))
@@ -67,7 +68,8 @@ Item {
     property real fa: f
     Behavior on fa { NumberAnimation { duration: 70; easing.type: Easing.OutQuad } }
 
-    width: isLine ? sepW : iconSize * fa
+    readonly property bool inFlight: isMin && genie !== null && genie.flying === modelData.addr
+    width: isLine ? sepW : inFlight ? ((iconSize * fa + gap) * genie.slotK - gap || 0.01) : iconSize * fa
     height: iconSize
     z: reordering ? 100 : 0
 
@@ -90,7 +92,7 @@ Item {
 
     Item {
         id: img
-        visible: !c.isLine && !(c.isMin && thumb.status === Image.Ready)
+        visible: !c.isLine && !(c.isMin && (c.inFlight || !thumb.failed))
         width: c.iconSize * c.fa * c.ka; height: width
         anchors.bottom: parent.bottom
         anchors.bottomMargin: -c.dragDY + c.bounceOffset - c.iconSize * c.fa * (c.ka - 1) / 2
@@ -189,7 +191,7 @@ Item {
 
     Item {
         id: tip
-        readonly property bool want: !c.isLine && iconMa.containsMouse && !c.dragging && !c.reordering
+        readonly property bool want: !c.isLine && iconMa.containsMouse && !c.dragging && !c.reordering && !c.inFlight
         readonly property real bodyH: 30
         readonly property real tailH: 8
         readonly property real bw: lbl.implicitWidth + 32
@@ -241,32 +243,33 @@ Item {
         }
     }
 
+    readonly property real thumbSize: iconSize * fa * 1.05
     Item {
-        visible: c.isMin && thumb.status === Image.Ready
-        width: c.iconSize * c.fa; height: width
+        visible: c.isMin && !c.inFlight && thumb.status === Image.Ready
+        width: c.thumbSize; height: width
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: (c.iconSize * c.fa - height) / 2
         anchors.horizontalCenter: parent.horizontalCenter
         scale: iconMa.pressed ? 0.9 : 1
         Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
         Image {
             id: thumb
-            anchors.centerIn: parent
-            width: parent.width * 0.96; height: parent.height * 0.96
+            anchors.fill: parent
+            readonly property var mem: {
+                if (!c.isMin || !c.genie) return null
+                const _r = c.genie.thumbsRev, t = c.genie.thumbs[c.modelData.addr]
+                return t && t.small ? t.small : null
+            }
             property int tries: 0
-            source: c.isMin ? "file://" + c.modelData.thumb + "?" + c.modelData.seq + "." + tries : ""
-            onStatusChanged: if (status === Image.Error && tries < 6) thumbRetry.restart()
-            sourceSize: Qt.size(256, 256)
+            source: !c.isMin ? "" : mem ? mem.url : c.inFlight ? "" : "file://" + c.modelData.thumb + "?" + c.modelData.seq + "." + tries
+            property bool failed: false
+            onStatusChanged: {
+                if (status === Image.Ready) failed = false
+                else if (status === Image.Error) { failed = true; if (tries < 6) thumbRetry.restart() }
+            }
             fillMode: Image.PreserveAspectFit
-            cache: false
+            cache: !!mem
             asynchronous: true; smooth: true; mipmap: true
-        }
-        Image {
-            anchors.right: parent.right; anchors.bottom: parent.bottom
-            width: parent.width * 0.40; height: width
-            source: c.isMin ? c.iconSrc(c.modelData.icon) : ""
-            sourceSize: Qt.size(96, 96)
-            fillMode: Image.PreserveAspectFit
-            smooth: true; mipmap: true; asynchronous: true
         }
     }
 

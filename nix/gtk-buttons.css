@@ -11,5 +11,5 @@ windowcontrols > button.maximize > image { background: #28c840; box-shadow: inse
 windowcontrols:hover > button > image { color: rgba(0, 0, 0, 0.55); }
 windowcontrols > button:active > image { filter: brightness(0.85); }
 windowcontrols:backdrop:not(:hover) > button > image { background: rgba(142, 142, 147, 0.5); box-shadow: none; }
-windowcontrols > button:disabled > image { background: rgba(142, 142, 147, 0.5); box-shadow: none; opacity: 1; color: transparent !important; }
+windowcontrols > button:disabled > image { background: rgba(142, 142, 147, 0.5); box-shadow: none; opacity: 1; color: transparent; }
 windowcontrols > button:disabled { opacity: 1; }

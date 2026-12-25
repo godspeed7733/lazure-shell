@@ -629,7 +629,7 @@ with pkgs;
 
     (writeScriptBin "lazure-cursor-shake-daemon" ''
       #!${python3}/bin/python3
-      import fcntl, json, os, re, signal, socket, struct, sys, time, zlib
+      import fcntl, json, os, re, signal, socket, struct, subprocess, sys, time, zlib
 
       RUN = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
       SIG = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
@@ -707,6 +707,48 @@ with pkgs;
                   return f.read().strip() != "off"
           except OSError:
               return True
+
+      def green_button(x, y):
+          mons = json.loads(hypr("j/monitors"))
+          spaces = {m["activeWorkspace"]["id"] for m in mons} | {m["specialWorkspace"]["id"] for m in mons if m["specialWorkspace"]["id"]}
+          found = []
+          for c in json.loads(hypr("j/clients")):
+              bar = 30 if "titlebar" in c.get("tags", []) else 0
+              dx, dy = x - c["at"][0], y - c["at"][1] + bar
+              if c["mapped"] and not c["fullscreen"] and c["workspace"]["id"] in spaces and 0 <= dx <= 130 and 0 <= dy <= 64:
+                  found.append((not c["floating"], c["focusHistoryID"], bar, dx, dy, c))
+          if not found:
+              return None
+          _, _, bar, dx, dy, c = min(found, key=lambda f: f[:2])
+          if not c["floating"]:
+              try:
+                  with open(os.path.join(os.path.dirname(STATE), "layout")) as f:
+                      if f.read().strip() == "tiling":
+                          return None
+              except OSError:
+                  pass
+          if bar:
+              return (c["address"], x - dx + 62, y - dy + 15) if abs(dx - 62.5) <= 9 and abs(dy - 15) <= 9 else None
+          x0, y0, w, h = x - 58, y - 12, 72, 25
+          ppm = subprocess.run(["${grim}/bin/grim", "-s", "1", "-g", "%d,%d %dx%d" % (x0, y0, w, h), "-t", "ppm", "-"],
+                               capture_output=True, timeout=1).stdout
+          head = ppm.split(b"\n", 3)
+          if len(head) < 4 or head[1].split() != [b"%d" % w, b"%d" % h]:
+              return None
+          px = head[3]
+          green, red = [], 0
+          for i in range(w * h):
+              r, g, b = px[i * 3], px[i * 3 + 1], px[i * 3 + 2]
+              u, v = i % w, i // w
+              if g > 140 and g - r > 70 and g - b > 60 and abs(u - 58) <= 12:
+                  green.append((u, v))
+              elif r > 190 and r - g > 80 and r - b > 80 and u < 34:
+                  red += 1
+          if not 50 <= len(green) <= 220 or red < 40:
+              return None
+          cx = x0 + sum(p[0] for p in green) / len(green)
+          cy = y0 + sum(p[1] for p in green) / len(green)
+          return (c["address"], round(cx), round(cy)) if abs(cx - x) <= 9 and abs(cy - y) <= 9 else None
 
       def theme_dirs():
           home = os.path.expanduser("~")
@@ -812,13 +854,11 @@ with pkgs;
           active, hidden, done_at, armed, reveal_at = False, False, 0.0, False, 0.0
           lastp = None
           on, on_checked = True, 0.0
+          rest, rest_at, button = None, 0.0, None
           while True:
               now = time.monotonic()
               if now - on_checked > 1.0:
                   on, on_checked = enabled(), now
-              if not on and not active:
-                  time.sleep(1.0)
-                  continue
               try:
                   x, y = (int(float(v)) for v in hypr("cursorpos").split(","))
                   fails = 0
@@ -833,6 +873,21 @@ with pkgs;
               hist.append((now, x, y))
               while hist and now - hist[0][0] > WINDOW:
                   hist.pop(0)
+
+              if button and (abs(x - button[0]) > 12 or abs(y - button[1]) > 12):
+                  button = None
+                  out("y")
+              if rest is None or abs(x - rest[0]) > 6 or abs(y - rest[1]) > 6:
+                  rest, rest_at = (x, y), now
+              elif rest_at and now - rest_at > 0.55:
+                  rest_at = 0.0
+                  try:
+                      hit = None if active or blocked(now) else green_button(x, y)
+                  except Exception:
+                      hit = None
+                  if hit:
+                      button = hit[1:]
+                      out("z %s %d %d" % hit)
 
               if on and not armed and len(hist) > 2:
                   travel = sum(abs(b[1] - a[1]) + abs(b[2] - a[2]) for a, b in zip(hist, hist[1:]))
@@ -1318,8 +1373,9 @@ with pkgs;
       dontBuild = true;
       installPhase = ''
         mkdir -p $out/bin $out/share/lazure-browser
-        cp browser.py $out/share/lazure-browser/browser.py
+        cp browser.py glass.py trackers.txt $out/share/lazure-browser/
         makeWrapper ${pkgs.python3.withPackages (ps: [ ps.pygobject3 ])}/bin/python3 $out/bin/lazure-browser \
+          --run '${pkgs.glib.bin}/bin/gapplication launch dev.lazure.Browser "$@" 2>/dev/null && exit 0' \
           --add-flags $out/share/lazure-browser/browser.py
       '';
     })

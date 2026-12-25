@@ -15,11 +15,9 @@ Item {
     readonly property var devices: !powered ? [] : Bluetooth.devices.values.filter(d => d.paired)
         .sort((a, b) => (b.connected - a.connected)
                       || String(a.deviceName || a.name || "").localeCompare(String(b.deviceName || b.name || "")))
-    property string failed: ""
-    property string tryAddr: ""
 
     height: col.implicitHeight + 20
-    onActiveChanged: if (!active) { failed = ""; tryAddr = "" }
+    onActiveChanged: if (!active) BtConnect.failed = ""
 
     Rectangle {
         anchors.fill: parent
@@ -30,25 +28,13 @@ Item {
     }
 
     function toggleDev(d) {
-        failed = ""
         if (d.connected) {
             Quickshell.execDetached(["lazure-audio-reclaim", "off"])
             d.disconnect()
         } else {
-            tryAddr = d.address
-            failT.restart()
-            d.connect()
+            BtConnect.connect(d)
         }
         deviceChanged()
-    }
-    Timer {
-        id: failT
-        interval: 15000
-        onTriggered: {
-            const d = Bluetooth.devices.values.find(x => x.address === pg.tryAddr)
-            if (d && !d.connected) pg.failed = pg.tryAddr
-            pg.tryAddr = ""
-        }
     }
     function forget(d) { d.forget(); deviceChanged() }
 
@@ -80,8 +66,8 @@ Item {
         width: parent ? parent.width : 300
         height: 36
         readonly property bool on: !!d && d.connected
-        readonly property bool isBusy: !!d && (d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting)
-        readonly property bool bad: !!d && pg.failed === d.address && !d.connected
+        readonly property bool isBusy: !!d && (BtConnect.addr === d.address || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting)
+        readonly property bool bad: !!d && BtConnect.failed === d.address && !d.connected
         readonly property int bat: !!d && d.connected && d.batteryAvailable ? Math.round(d.battery * 100) : -1
         Rectangle { anchors.fill: parent; radius: 10; color: dma.containsMouse ? Theme.glassHover : "transparent" }
         Rectangle {

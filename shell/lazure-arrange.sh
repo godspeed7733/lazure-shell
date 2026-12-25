@@ -38,7 +38,8 @@ place() {
   if [ "${LAZURE_ARRANGE_ANIM:-1}" = 1 ] && [ $(( (x - x0) * (x - x0) + (y - y0) * (y - y0) + (w - w0) * (w - w0) + (h - h0) * (h - h0) )) -gt 400 ]; then
     local rad
     rad="$(hyprctl getoption decoration:rounding -j 2>/dev/null | jq -r '(.int // 0) / 1.5287 | round' 2>/dev/null)"
-    lazure-ipc arrange morph "$a" "$x0" "$y0" "$w0" "$h0" "$x" "$y" "$w" "$h" "${rad:-0}"
+    if [ -n "${COLLECT:-}" ]; then echo "$a $x0 $y0 $w0 $h0 $x $y $w $h ${rad:-0};"
+    else lazure-ipc arrange morph "$a" "$x0" "$y0" "$w0" "$h0" "$x" "$y" "$w" "$h" "${rad:-0}"; fi
     rmdir "$lock" 2>/dev/null
     date +%s%3N > "$RUN/last"
     return 0
@@ -173,6 +174,19 @@ case "${1:-}" in
     fi
     ;;
   left|right|top|bottom|tl|tr|bl|br|fill|center|restore|zoom|fit) arrange "$1" "${2:-}" ;;
-  *) echo "usage: lazure-arrange left|right|top|bottom|tl|tr|bl|br|fill|center|restore|zoom [address] | press | release"; exit 1 ;;
+  pair|trio|quad)
+    a="${2:-$(hyprctl activewindow -j | jq -r '.address // empty')}"
+    case "$1" in pair) P=(left right) ;; trio) P=(left tr br) ;; quad) P=(tl tr bl br) ;; esac
+    mapfile -t L < <(hyprctl clients -j | jq -r --arg a "$a" "$JQ_DEFS"'
+      ([ .[] | select(.address == $a) ][0] // empty) as $c
+      | $a, ([ .[] | select(.mapped and .address != $a and fs == 0 and (.pinned | not) and .workspace.id == $c.workspace.id and .monitor == $c.monitor) ]
+             | sort_by(.focusHistoryID) | .[].address)')
+    COLLECT=1
+    M="$(for i in "${!P[@]}"; do [ -n "${L[$i]:-}" ] && arrange "${P[$i]}" "${L[$i]}" & done; wait)"
+    up=""
+    for i in "${!P[@]}"; do [ -n "${L[$i]:-}" ] && up="dispatch alterzorder top,address:${L[$i]} ; $up"; done
+    hyprctl --batch "$up" >/dev/null
+    [ -z "$M" ] || lazure-ipc arrange morphs "$(tr -d '\n' <<<"$M")" ;;
+  *) echo "usage: lazure-arrange left|right|top|bottom|tl|tr|bl|br|fill|center|restore|zoom|pair|trio|quad [address] | press | release"; exit 1 ;;
 esac
 exit 0

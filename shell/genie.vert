@@ -7,44 +7,28 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float t;
     vec2 itemSize;
-    vec2 target;
-    float targetW;
+    vec4 dst;
+    vec2 texSize;
+    float dockTop;
+    float radius;
+    float mode;
 };
 
-float sideCurve(float x)
-{
-    const float c1 = 0.055;
-    const float c2 = 0.2965;
-    float mx = 1.0 - x;
-    return 3.0 * mx * mx * x * c1 + 3.0 * mx * x * x * c2 + x * x * x;
-}
-
-float smooth01(float x) { return x * x * (3.0 - 2.0 * x); }
+float wave(float x) { return 0.5 - 0.5 * cos(3.14159265 * clamp(x, 0.0, 1.0)); }
 
 void main()
 {
     vec2 uv = qt_MultiTexCoord0;
-    float u = uv.x;
-    float v = uv.y;
+    float side  = wave(t / 0.45);
+    float slide = wave((t - 0.28) / 0.72);
 
-    const float leadFrac  = 0.58;
-    const float trailFrac = 0.38;
+    float yMove = slide * dst.y + uv.y * itemSize.y;
+    float yDone = dst.y + uv.y * dst.w;
+    float y = yMove + side * min(0.0, yDone - yMove);
 
-    float sLead  = smooth01(clamp(t / leadFrac, 0.0, 1.0));
-    float sTrail = smooth01(clamp((t - trailFrac) / (1.0 - trailFrac), 0.0, 1.0));
-
-    float bEnd   = target.y;
-    float bLead  = mix(itemSize.y, bEnd, sLead);
-    float bTrail = mix(0.0,        bEnd, sTrail);
-    float b      = mix(bTrail, bLead, v);
-
-    float depth = max(1.0, bEnd);
-    float c     = sideCurve(clamp(b / depth, 0.0, 1.0)) * sLead;
-
-    float aL = mix(0.0,         target.x - targetW * 0.5, c);
-    float aR = mix(itemSize.x,  target.x + targetW * 0.5, c);
-    float a  = mix(aL, aR, u);
+    float c = side * wave(y / max(dst.y, 1.0));
+    float x = mix(mix(0.0, dst.x, c), mix(itemSize.x, dst.x + dst.z, c), uv.x);
 
     qt_TexCoord0 = uv;
-    gl_Position = qt_Matrix * vec4(a, b, 0.0, 1.0);
+    gl_Position = qt_Matrix * vec4(x, y, 0.0, 1.0);
 }

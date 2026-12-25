@@ -132,7 +132,7 @@ ShaderEffectSource {
             scale: wb.shrink
         }
         Repeater {
-            model: wb.enabledWin ? wb.wins : []
+            model: ScriptModel { values: wb.enabledWin ? wb.wins : []; objectProp: "addr" }
             delegate: Loader {
                 required property var modelData
                 readonly property var p: wb.pos[modelData.addr] || modelData

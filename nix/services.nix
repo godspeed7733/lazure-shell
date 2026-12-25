@@ -45,6 +45,7 @@ in
     systemd.user.services.lazure-audio-reclaim = {
       Unit = {
         Description = "Reconnect Bluetooth headphones when playback starts";
+        X-Restart-Triggers = [ "${../shell/lazure-audio-reclaim.py}" ];
         After = [ "pipewire-pulse.service" "wireplumber.service" ];
         PartOf = [ "graphical-session.target" ];
       };

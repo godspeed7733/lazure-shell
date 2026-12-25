@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+import glob
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -13,6 +15,9 @@ MANUAL = os.path.join(STATE, "bt-headphones-off")
 PAUSED = os.path.join(STATE, "bt-paused-players")
 WINDOW = 4 * 3600
 RETRY = 45
+LOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lazure-bt-connect")
+PAGE = 6.5
+USER, AUTO = 45, 13
 QUIET = ("pw-play", "paplay", "canberra-gtk-play", "qs", "quickshell", "notify-send")
 QUIET_ROLES = ("event", "notification", "a11y", "test")
 
@@ -34,13 +39,75 @@ def pactl_json(*a):
 def to_mac(card):
     return card.split(".", 1)[1].replace("_", ":") if "." in card else ""
 
+def device(mac):
+    hci = [os.path.basename(p) for p in sorted(glob.glob("/sys/class/bluetooth/hci*")) if ":" not in p]
+    return f"/org/bluez/{hci[0] if hci else 'hci0'}/dev_{mac.replace(':', '_')}"
+
+def bluez_get(mac, prop):
+    try:
+        r = subprocess.run(["busctl", "--system", "--json=short", "get-property", "org.bluez", device(mac), "org.bluez.Device1", prop],
+                           capture_output=True, text=True, timeout=5)
+        return json.loads(r.stdout)["data"]
+    except (subprocess.TimeoutExpired, OSError, ValueError, KeyError):
+        return None
+
+def bluez_call(mac, method):
+    return subprocess.Popen(["busctl", "--system", "--timeout=60", "call", "org.bluez", device(mac), "org.bluez.Device1", method],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+
+def is_phone(mac):
+    return (bluez_get(mac, "Icon") or "").startswith(("phone", "computer"))
+
+def lock_owner():
+    try:
+        return open(LOCK).read()
+    except OSError:
+        return ""
+
+def connect(mac, seconds, auto=False):
+    if auto and lock_owner():
+        try:
+            os.kill(int(lock_owner().split(".")[0]), 0)
+            return False
+        except (OSError, ValueError):
+            pass
+    me = f"{os.getpid()}.{time.time()}"
+    with open(LOCK, "w") as f:
+        f.write(me)
+    t0, n, p = time.time(), 0, None
+    try:
+        while time.time() - t0 < seconds and lock_owner() == me:
+            if bluez_get(mac, "Connected"):
+                break
+            n += 1
+            bluez_call(mac, "Disconnect").wait()
+            p, t = bluez_call(mac, "Connect"), time.time()
+            while p.poll() is None and time.time() - t < PAGE and lock_owner() == me and not bluez_get(mac, "Connected"):
+                time.sleep(0.4)
+            if p.poll():
+                log("connect:", p.stderr.read().strip())
+                time.sleep(1)
+        ok = bool(bluez_get(mac, "Connected"))
+        log("connected" if ok else "no answer" if lock_owner() == me else "replaced by a newer request", mac, f"{n} calls, {time.time() - t0:.1f}s")
+        return ok
+    finally:
+        if lock_owner() == me:
+            if not bluez_get(mac, "Connected"):
+                bluez_call(mac, "Disconnect").wait()
+            os.remove(LOCK)
+        if p and p.poll() is None and not bluez_get(mac, "Connected"):
+            p.kill()
+
 def bt_cards():
     out = {}
     for c in pactl_json("list", "cards"):
         n = c.get("name", "")
         if n.startswith("bluez_card."):
             p = c.get("properties", {})
-            out[to_mac(n)] = {"card": n, "name": p.get("device.description") or "Headphones",
+            mac = to_mac(n)
+            if p.get("device.form_factor") in ("phone", "computer") or c.get("active_profile") == "audio-gateway":
+                continue
+            out[mac] = {"card": n, "name": bluez_get(mac, "Alias") or "Headphones",
                               "profile": c.get("active_profile", "")}
     return out
 
@@ -52,10 +119,11 @@ def known():
         return []
 
 def remember(cards):
-    if not cards:
-        return
+    old = known()
     rows = [(m, c["name"]) for m, c in cards.items()]
-    rows += [r for r in known() if r[0] not in cards]
+    rows += [(m, bluez_get(m, "Alias") or n) for m, n in old if m not in cards and not is_phone(m)]
+    if rows == old:
+        return
     os.makedirs(STATE, exist_ok=True)
     tmp = KNOWN + ".tmp"
     with open(tmp, "w") as f:
@@ -76,14 +144,13 @@ def sink_for(mac):
             return f[1]
     return None
 
-def use_here(mac, quiet=False):
+def use_here(mac, quiet=False, auto=False):
     cards = bt_cards()
     t0 = time.time()
     log("reclaim", mac, "card present" if mac in cards else "not connected, connecting")
     if mac not in cards:
-        r = subprocess.run(["bluetoothctl", "--timeout", "12", "connect", mac], capture_output=True, text=True, timeout=20)
-        log("bluetoothctl connect:", (r.stdout.strip().splitlines() or [""])[-1], f"({time.time() - t0:.1f}s)")
-        for _ in range(16):
+        ok = connect(mac, AUTO if auto else USER, auto)
+        for _ in range(16 if ok else 0):
             time.sleep(0.5)
             cards = bt_cards()
             if mac in cards:
@@ -169,6 +236,7 @@ def watch():
     present = set(cards)
     lost = {}
     tried = {}
+    misses = {}
     corked = {i: v["corked"] for i, v in stream_info().items()}
     busy = threading.Lock()
 
@@ -180,18 +248,21 @@ def watch():
             pass
         log(reason, "while away:", ", ".join(lost))
         for m, t in list(lost.items()):
+            wait = retry if retry < RETRY else min(retry << misses.get(m, 0), 600)
             if now - t > WINDOW:
                 lost.pop(m)
                 continue
-            if manual_off_since(t) or now - tried.get(m, 0) < retry or busy.locked():
-                log("skip", m, "manual" if manual_off_since(t) else "retry-wait" if now - tried.get(m, 0) < retry else "busy")
+            if manual_off_since(t) or now - tried.get(m, 0) < wait or busy.locked():
+                log("skip", m, "manual" if manual_off_since(t) else "retry-wait" if now - tried.get(m, 0) < wait else "busy")
                 continue
             tried[m] = now
 
             def run(mac=m):
                 with busy:
-                    if use_here(mac, quiet=True):
+                    if use_here(mac, quiet=True, auto=True):
                         lost.pop(mac, None)
+                    else:
+                        misses[mac] = min(misses.get(mac, 0) + 1, 4)
             threading.Thread(target=run, daemon=True).start()
             break
 
@@ -209,6 +280,7 @@ def watch():
             for m in cur - present:
                 lost.pop(m, None)
                 tried.pop(m, None)
+                misses.pop(m, None)
                 log("back", m, cards[m]["profile"])
             present = cur
             if gone and not manual_off_since(now):
@@ -259,7 +331,8 @@ def main():
     if not mac:
         notify("Headphones", "No Bluetooth headphones have been used with this computer yet")
         sys.exit(1)
-    ok = use_here(mac)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    ok = use_here(mac, quiet="quiet" in sys.argv[3:])
     if ok:
         resume_paused()
     sys.exit(0 if ok else 1)

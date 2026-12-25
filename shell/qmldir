@@ -78,6 +78,8 @@ GameMode 1.0 GameMode.qml
 Notch 1.0 Notch.qml
 Genie 1.0 Genie.qml
 Arrange 1.0 Arrange.qml
+ArrangeWin 1.0 ArrangeWin.qml
+TileMenu 1.0 TileMenu.qml
 RecordPage 1.0 RecordPage.qml
 IconTint 1.0 IconTint.qml
 RollClock 1.0 RollClock.qml
@@ -153,6 +155,7 @@ singleton WinCap 1.0 WinCap.qml
 BarBlur 1.0 BarBlur.qml
 FeatherBlur 1.0 FeatherBlur.qml
 singleton NotifFeed 1.0 NotifFeed.qml
+singleton BtConnect 1.0 BtConnect.qml
 LockClock 1.0 LockClock.qml
 LockNotifs 1.0 LockNotifs.qml
 SoftwareUpdate 1.0 SoftwareUpdate.qml

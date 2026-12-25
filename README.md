@@ -32,7 +32,7 @@ The pictures show a personal setup. Its wallpapers, photo and imported icons are
 ## What is in it
 
 - **Desktop:** menu bar with app menus, Dock with minimise animation, notch, Control Center, Notification Center, desktop icons and widgets, Mission Control, Stage Manager, Spotlight search, lock screen
-- **Windows:** close, minimise and zoom buttons on the left, also for apps that draw none themselves (Spotify, Qt apps), and snapping to the screen edges
+- **Windows:** close, minimise and zoom buttons on the left, also for apps that draw none themselves (Spotify, Qt apps), snapping to the screen edges, and an arrange menu when the pointer rests on the green button
 - **Apps:** Files, Photos, Preview, Calendar, Notes, Reminders, Clock, Weather, Calculator, Messages, Activity Monitor, Store (Flathub), Browser, System Settings
 - **Phones and headphones:** LazDrop (works with LocalSend), KDE Connect, AirPods battery and pairing window, iPhone screen mirroring
 - **Lazure Glass:** refraction, highlights and continuous corners are drawn by shaders, and stay readable on light and dark wallpapers

@@ -298,6 +298,7 @@ in
 
         layerrule = no_anim on, match:namespace quickshell-notch
         layerrule = no_anim on, match:namespace arrange
+        layerrule = no_anim on, match:namespace genie
         layerrule = blur on, match:namespace quickshell-spotlight
         layerrule = ignore_alpha 0.11, match:namespace quickshell-spotlight
 

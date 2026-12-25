@@ -1,10 +1,15 @@
 {
-  "version": "1.3.0",
-  "date": "2026-12-24",
+  "version": "1.4.0",
+  "date": "2026-12-25",
   "notes": [
-    "Title bars with close, minimise and zoom buttons for Spotify and Qt apps (log out and back in once after updating)",
-    "Coloured window buttons in GNOME apps",
-    "Apps you quit stay in the Dock until you remove them",
-    "Windows snap to the screen edges when dragged by the new title bar"
+    "New: rest the pointer on the green window button to move, resize or arrange up to four windows",
+    "Snapping and arranging windows is smooth to the end: no flash or square corners when the window settles",
+    "Browser: new glass design, faster start, lower memory use, and common ad and tracker servers are blocked",
+    "New minimise animation: windows slide into their place in the Dock and stay there as a thumbnail",
+    "Minimising and restoring no longer stutters when several large windows are open",
+    "Restored windows are sharp from the first frame",
+    "Bluetooth headphones: a connection attempt that gets no answer is cancelled and repeated instead of blocking for up to a minute",
+    "Minimised windows leave the Dock when their app quits",
+    "Fixed a style warning in GNOME apps"
   ]
 }
