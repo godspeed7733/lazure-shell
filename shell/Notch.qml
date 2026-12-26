@@ -9,6 +9,8 @@ Scope {
     id: notch
 
     readonly property string prefPath: Quickshell.env("HOME") + "/.local/state/lazure-settings/notch"
+    property var ck: null
+    property var rm: null
     property bool enabled: true
     FileView {
         id: pref
@@ -33,6 +35,7 @@ Scope {
     property bool chargeOn: true
     property bool lyricsOn: true
     property bool shelfOn: true
+    property bool liveOn: true
     component Pref: FileView {
         property string key
         property var apply: v => {}
@@ -49,6 +52,19 @@ Scope {
     Pref { key: "notch-charge"; apply: v => notch.chargeOn = v }
     Pref { key: "notch-lyrics"; apply: v => notch.lyricsOn = v }
     Pref { key: "notch-shelf"; apply: v => notch.shelfOn = v }
+    Pref { key: "notch-live"; apply: v => notch.liveOn = v }
+
+    readonly property bool tmOn: ck !== null && (ck.tmRun || ck.tmLeft < ck.tmSet * 1000)
+    readonly property string live: !liveOn ? "" : Rec.on ? "rec" : tmOn ? "timer" : ""
+    property double now: 0
+    Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: Rec.on; onTriggered: notch.now = Date.now() }
+    readonly property string recText: fmt((now - Rec.since) / 1000)
+    readonly property string tmText: ck ? ck.fmtSecs(ck.tmRemain()) : ""
+    readonly property string liveText: live === "rec" ? recText : live === "timer" ? tmText : ""
+    Connections {
+        target: notch.ck
+        function onTmDone() { notch.showAct({ kind: "timer", icon: "clock", color: Theme.orange, title: Tr.t("Timer"), right: Tr.t("Time's up"), level: -1 }, 6000) }
+    }
 
     property var wx: null
     property double wxAt: 0
@@ -294,7 +310,7 @@ Scope {
         leaveT.stop()
         if (act && act.kind === "away") { actT.stop(); return }
         if (!hovered) {
-            view = playing ? "music" : (view === "shelf" && shelf.length > 0 ? "shelf" : "home")
+            view = playing ? "music" : tmOn ? "timer" : (view === "shelf" && shelf.length > 0 ? "shelf" : "home")
             refreshWx()
             if (lyrKey === "") lyrT.restart()
             selDay = today; weekPos = 0
@@ -388,7 +404,15 @@ Scope {
             t1: o.ev.allDay ? "All day" : tfmt(o.s), t2: o.ev.allDay ? "" : tfmt(o.e)
         }))
     }
-    function hasEvents(day, r) { const a = sod(day).getTime(); return occurrences(a, a + 86400000).length > 0 }
+    function hasEvents(day, r) { const a = sod(day).getTime(); return occurrences(a, a + 86400000).length > 0 || dayReminders(day).length > 0 }
+    function dayReminders(day) {
+        if (!rm) return []
+        const a = sod(day).getTime(), b = addDays(day, 1).getTime(), td = sameDay(day, today)
+        return rm.items.filter(i => !i.done && i.due > 0 && i.due < b && (i.due >= a || td)).sort((x, y) => x.due - y.due).map(i => ({
+            rem: i.id, title: i.title, location: Tr.t(rm.listById(i.list).name), color: rm.listById(i.list).color,
+            t1: i.due < a ? Tr.t("Overdue") : new Date(i.due).getHours() + new Date(i.due).getMinutes() > 0 ? tfmt(i.due) : "", t2: ""
+        }))
+    }
 
     property int bat: -1
     property bool charging: false

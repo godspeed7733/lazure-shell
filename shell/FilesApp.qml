@@ -183,6 +183,35 @@ Scope {
     }
     property real wheelV: 0
     property real wheelT: 0
+    property real swX: 0
+    property int swAxis: 0
+    property real swT: 0
+    readonly property bool swFull: Math.abs(swX) > 110
+    Timer { id: swEnd; interval: 1500; onTriggered: fa.swipeDone() }
+    function swipeDone() {
+        swEnd.stop()
+        if (swAxis === 1 && swFull) { if (swX > 0) back(); else forward() }
+        swX = 0; swAxis = 0
+    }
+    function swipeOn(w) {
+        if (w.phase === Qt.NoScrollPhase || !Trackpad.on("pages") || dragOn) return false
+        const now = Date.now()
+        if (w.phase === Qt.ScrollBegin || now - swT > 1500) { swX = 0; swAxis = 0; swSum = Qt.point(0, 0) }
+        swT = now
+        if (w.phase === Qt.ScrollEnd) { const mine = swAxis === 1; swipeDone(); return mine }
+        const dx = w.pixelDelta.x, dy = w.pixelDelta.y
+        if (swAxis === 0) {
+            swSum = Qt.point(swSum.x + dx, swSum.y + dy)
+            if (Math.max(Math.abs(swSum.x), Math.abs(swSum.y)) < 8) return false
+            swAxis = Math.abs(swSum.x) > 1.5 * Math.abs(swSum.y) && (swSum.x > 0 ? hidx > 0 : hidx < hist.length - 1) ? 1 : 2
+        }
+        if (swAxis !== 1) return false
+        swX = swSum.x > 0 ? Math.max(0, swX + dx) : Math.min(0, swX + dx)
+        swEnd.restart()
+        return true
+    }
+    property point swSum: Qt.point(0, 0)
+
     function wheelOn(f, w, horiz) {
         let dx = w.pixelDelta.x, dy = w.pixelDelta.y
         const px = dx !== 0 || dy !== 0
@@ -1359,6 +1388,22 @@ Scope {
                     }
                 }
 
+                Rectangle {
+                    readonly property real k: Math.min(1, Math.abs(fa.swX) / 110)
+                    readonly property bool back: fa.swX > 0
+                    visible: fa.swX !== 0
+                    z: 10
+                    width: 46; height: 46; radius: 23
+                    y: (parent.height - height) / 2
+                    x: back ? -width + k * (width + 14) : parent.width - k * (width + 14)
+                    color: fa.swFull ? Theme.accent : (Theme.dark ? "#3a3a3d" : "#ffffff")
+                    border.width: 1; border.color: Theme.stroke
+                    scale: fa.swFull ? 1.08 : 1
+                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Icon { anchors.centerIn: parent; name: "chevron"; size: 20; reactive: false; rotation: parent.back ? 180 : 0; color: fa.swFull ? "white" : Theme.fg }
+                }
+
                 ListView {
                     id: grid
                     visible: fa.viewMode === "icon" || fa.searching
@@ -1533,7 +1578,7 @@ Scope {
                     anchors.fill: grid
                     visible: grid.visible
                     acceptedButtons: Qt.NoButton
-                    onWheel: w => fa.wheelOn(grid, w, false)
+                    onWheel: w => { if (!fa.swipeOn(w)) fa.wheelOn(grid, w, false) }
                 }
                 Rectangle {
                     visible: band.on && grid.visible
@@ -1582,6 +1627,8 @@ Scope {
                                         z: 5
                                         acceptedButtons: Qt.NoButton
                                         onWheel: w => {
+                                            const d = w.pixelDelta.x, stuck = colFlick.contentX <= 0 && d > 0 || colFlick.contentX >= colFlick.contentWidth - colFlick.width && d < 0
+                                            if ((stuck || fa.swAxis === 1 || w.phase === Qt.ScrollBegin || w.phase === Qt.ScrollEnd) && fa.swipeOn(w)) return
                                             const hz = (w.modifiers & Qt.ShiftModifier) || Math.abs(w.angleDelta.x) > Math.abs(w.angleDelta.y)
                                             fa.wheelOn(hz ? colFlick : clist, w, hz)
                                         }

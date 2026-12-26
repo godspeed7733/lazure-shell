@@ -30,13 +30,12 @@ in
         input = {
           kb_layout = cfg.keyboardLayout;
           follow_mouse = 1;
-          touchpad = { natural_scroll = true; "tap-to-click" = true; };
+          touchpad = { natural_scroll = true; "tap-to-click" = true; clickfinger_behavior = true; };
         };
 
         gesture = [
           "3, horizontal, workspace"
-          "3, up, dispatcher, exec, lazure-ipc mission toggle"
-          "4, pinchin, dispatcher, exec, lazure-ipc launchpad toggle"
+          "3, pinch, cursorZoom, 1, live"
         ];
 
         bindm = [
@@ -61,7 +60,8 @@ in
           "$mod, H, exec, lazure-ipc genie hideApp"
           "$mod ALT, H, exec, lazure-ipc genie hideOthers"
           "$mod, M, exec, lazure-ipc genie minimize"
-          "$mod ALT, Escape, forcekillactive"
+          "$mod ALT, Escape, exec, lazure-ipc forcequit toggle"
+          "$mod ALT SHIFT, Escape, forcekillactive"
           "$mod CTRL, F, fullscreen, 0"
           "$mod CTRL, Q, exec, lazure-lock"
           "$mod SHIFT, code:12, exec, lazure-ipc screenshot full"
@@ -71,6 +71,7 @@ in
           "SHIFT, Print, exec, lazure-ipc screenshot region"
           "CTRL, Print, exec, lazure-ipc screenshot toolbar"
           "$mod CTRL ALT, up, exec, lazure-ipc mission toggle"
+          "$mod CTRL ALT, down, exec, lazure-ipc mission app"
           "$mod CTRL ALT, left, workspace, e-1"
           "$mod CTRL ALT, right, workspace, e+1"
           "$mod CTRL ALT, code:10, workspace, 1"
@@ -140,7 +141,7 @@ in
           "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP DISPLAY HYPRLAND_INSTANCE_SIGNATURE && (pkill -x kdeconnectd; sleep 0.5; systemctl --user restart kdeconnect.service; systemctl --user restart sori.service; systemctl --user restart lazure-keys.service; systemctl --user try-restart tetherd.service)"
         ];
 
-        exec = [ "lazure-layout apply" ];
+        exec = [ "lazure-layout apply" "lazure-trackpad apply" ];
 
         general = {
           snap = { enabled = true; window_gap = 8; monitor_gap = 8; };
@@ -272,6 +273,12 @@ in
         windowrule = float on, match:title ^Quick Look$
         windowrule = center on, match:title ^Quick Look$
         windowrule = size 900 640, match:title ^Quick Look$
+        windowrule = float on, match:title ^Force Quit Applications$
+        windowrule = center on, match:title ^Force Quit Applications$
+        windowrule = size 380 440, match:title ^Force Quit Applications$
+        windowrule = float on, match:title ^Markup$
+        windowrule = center on, match:title ^Markup$
+        windowrule = size 1040 760, match:title ^Markup$
         windowrule = float on, match:title ^Open$
         windowrule = center on, match:title ^Open$
         windowrule = size 820 520, match:title ^Open$

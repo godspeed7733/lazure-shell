@@ -346,6 +346,7 @@ echo "side=$(pgrep -x wayvnc >/dev/null && echo yes || echo no)"
 echo "game=$([ -f $HOME/.local/state/lazure-settings/gaming ] && echo yes || echo no)"
 echo "tiling=$(grep -q tiling $HOME/.local/state/lazure-settings/layout 2>/dev/null && echo yes || echo no)"
 echo "deskicons=$(grep -q off $HOME/.local/state/lazure-settings/desktop-icons 2>/dev/null && echo no || echo yes)"
+echo "reveal=$(grep -q off $HOME/.local/state/lazure-settings/reveal-desktop 2>/dev/null && echo no || echo yes)"
 echo "deskstacks=$(grep -q on $HOME/.local/state/lazure-settings/desktop-stacks 2>/dev/null && echo yes || echo no)"
 echo "dynwall=$(grep -q on $HOME/.local/state/lazure-settings/dynamic-wallpaper 2>/dev/null && echo yes || echo no)"
 echo "bright=$(brightnessctl -c backlight -m 2>/dev/null | cut -d, -f4 | tr -d %)"
@@ -756,11 +757,11 @@ done | sort -u
     }
     property bool notchOn: true
     property bool notchPeek: true
-    property var notchFlags: ({ "notch-hud": true, "notch-focus": true, "notch-audio": true, "notch-charge": true, "notch-lyrics": true, "notch-shelf": true })
+    property var notchFlags: ({ "notch-hud": true, "notch-focus": true, "notch-audio": true, "notch-charge": true, "notch-lyrics": true, "notch-shelf": true, "notch-live": true })
     function notchFlag(k) { return notchFlags[k] !== false }
     function setNotchFlag(k, on) { const o = Object.assign({}, notchFlags); o[k] = on; notchFlags = o; setWidgetPref(k, on ? "on" : "off") }
     Instantiator {
-        model: ["notch-hud", "notch-focus", "notch-audio", "notch-charge", "notch-lyrics", "notch-shelf"]
+        model: ["notch-hud", "notch-focus", "notch-audio", "notch-charge", "notch-lyrics", "notch-shelf", "notch-live"]
         delegate: FileView {
             required property string modelData
             path: st.stateDir + "/" + modelData
@@ -2278,6 +2279,14 @@ done | sort -u
                             }
                         }
                         SettingsRow {
+                            title: Tr.t("Secondary Click")
+                            SettingsPopup {
+                                current: Trackpad.prefs.rightclick === "corner" ? "corner" : "two"
+                                options: [{ k: "two", t: Tr.t("Click with Two Fingers") }, { k: "corner", t: Tr.t("Click in Bottom-Right Corner") }]
+                                onPicked: k => Trackpad.set("rightclick", k)
+                            }
+                        }
+                        SettingsRow {
                             title: Tr.t("Scrolling Speed"); last: true
                             SettingsSlider {
                                 id: scrollSl
@@ -2286,6 +2295,72 @@ done | sort -u
                                 value: st.inpNum("input:touchpad:scroll_factor", 1)
                                 onMoved: v => { st.setInputLocal("input:touchpad:scroll_factor", v.toFixed(2)); scrollT.restart() }
                             }
+                        }
+                    }
+                    SettingsGroup {
+                        id: tpG
+                        readonly property bool four: Trackpad.fingers === 4
+                        title: Tr.t("Gestures")
+                        SettingsRow {
+                            title: Tr.t("Mission Control")
+                            subtitle: Tr.t(tpG.four ? "Swipe up with four fingers" : "Swipe up with three fingers")
+                            SettingsToggle { checked: Trackpad.on("mission"); onToggled: Trackpad.set("mission", Trackpad.on("mission") ? "off" : "on") }
+                        }
+                        SettingsRow {
+                            title: Tr.t("App Exposé")
+                            subtitle: Tr.t(tpG.four ? "Swipe down with four fingers" : "Swipe down with three fingers")
+                            SettingsToggle { checked: Trackpad.on("expose"); onToggled: Trackpad.set("expose", Trackpad.on("expose") ? "off" : "on") }
+                        }
+                        SettingsRow {
+                            title: Tr.t("Swipe Between Desktops")
+                            subtitle: Tr.t(tpG.four ? "Swipe left or right with four fingers" : "Swipe left or right with three fingers")
+                            SettingsToggle { checked: Trackpad.on("spaces"); onToggled: Trackpad.set("spaces", Trackpad.on("spaces") ? "off" : "on") }
+                        }
+                        SettingsRow {
+                            title: Tr.t("Notification Center")
+                            subtitle: Tr.t("Swipe left from the right edge with two fingers")
+                            SettingsToggle { checked: Trackpad.on("notifications"); onToggled: Trackpad.set("notifications", Trackpad.on("notifications") ? "off" : "on") }
+                        }
+                        SettingsRow {
+                            title: Tr.t("Swipe Between Folders")
+                            subtitle: Tr.t("Scroll left or right with two fingers in Files")
+                            SettingsToggle { checked: Trackpad.on("pages"); onToggled: Trackpad.set("pages", Trackpad.on("pages") ? "off" : "on") }
+                        }
+                        SettingsRow {
+                            title: Tr.t("Launchpad")
+                            subtitle: Tr.t("Pinch with thumb and three fingers")
+                            SettingsToggle { checked: Trackpad.on("launchpad"); onToggled: Trackpad.set("launchpad", Trackpad.on("launchpad") ? "off" : "on") }
+                        }
+                        SettingsRow {
+                            title: Tr.t("Show Desktop")
+                            subtitle: Tr.t("Spread with thumb and three fingers")
+                            SettingsToggle { checked: Trackpad.on("desktop"); onToggled: Trackpad.set("desktop", Trackpad.on("desktop") ? "off" : "on") }
+                        }
+                        SettingsRow {
+                            title: Tr.t("Zoom Screen"); last: true
+                            subtitle: Trackpad.drag3 ? Tr.t("Not available with three-finger drag") : Tr.t("Pinch with three fingers")
+                            SettingsToggle {
+                                opacity: Trackpad.drag3 ? 0.4 : 1; enabled: !Trackpad.drag3
+                                checked: Trackpad.on("zoom") && !Trackpad.drag3
+                                onToggled: Trackpad.set("zoom", Trackpad.on("zoom") ? "off" : "on")
+                            }
+                        }
+                    }
+                    SettingsGroup {
+                        SettingsRow {
+                            title: Tr.t("Fingers for Swiping")
+                            subtitle: Trackpad.drag3 ? Tr.t("Four, because three fingers drag") : ""
+                            SettingsPopup {
+                                opacity: Trackpad.drag3 ? 0.4 : 1; enabled: !Trackpad.drag3
+                                current: String(Trackpad.fingers)
+                                options: [{ k: "3", t: Tr.t("Three Fingers") }, { k: "4", t: Tr.t("Four Fingers") }]
+                                onPicked: k => Trackpad.set("fingers", k)
+                            }
+                        }
+                        SettingsRow {
+                            title: Tr.t("Three-Finger Drag"); last: true
+                            subtitle: Tr.t("Move windows and select text without pressing the trackpad")
+                            SettingsToggle { checked: Trackpad.drag3; onToggled: Trackpad.set("drag3", Trackpad.drag3 ? "off" : "on") }
                         }
                     }
                 }
@@ -2423,8 +2498,12 @@ done | sort -u
                             SettingsToggle { checked: st.flag("deskicons"); onToggled: { const on = !st.flag("deskicons"); st.setFlag("deskicons", on); st.run("mkdir -p ~/.local/state/lazure-settings; echo " + (on ? "on" : "off") + " > ~/.local/state/lazure-settings/desktop-icons") } }
                         }
                         SettingsRow {
-                            title: Tr.t("Use Stacks"); subtitle: Tr.t("Group files on the desktop by kind"); last: true
+                            title: Tr.t("Use Stacks"); subtitle: Tr.t("Group files on the desktop by kind")
                             SettingsToggle { checked: st.flag("deskstacks"); onToggled: { const on = !st.flag("deskstacks"); st.setFlag("deskstacks", on); st.run("mkdir -p ~/.local/state/lazure-settings; echo " + (on ? "on" : "off") + " > ~/.local/state/lazure-settings/desktop-stacks") } }
+                        }
+                        SettingsRow {
+                            title: Tr.t("Click Wallpaper to Reveal Desktop"); subtitle: Tr.t("Windows slide aside; click again to bring them back"); last: true
+                            SettingsToggle { checked: st.flag("reveal"); onToggled: { const on = !st.flag("reveal"); st.setFlag("reveal", on); st.run("mkdir -p ~/.local/state/lazure-settings; echo " + (on ? "on" : "off") + " > ~/.local/state/lazure-settings/reveal-desktop") } }
                         }
                     }
 
@@ -2680,6 +2759,11 @@ done | sort -u
                         title: Tr.t("Live Activities")
                         opacity: st.notchOn ? 1 : 0.45
                         enabled: st.notchOn
+                        SettingsRow {
+                            title: Tr.t("Timer & Screen Recording")
+                            subtitle: Tr.t("Keep the running time in the notch until it ends")
+                            SettingsToggle { checked: st.notchFlag("notch-live"); onToggled: st.setNotchFlag("notch-live", !st.notchFlag("notch-live")) }
+                        }
                         SettingsRow {
                             title: Tr.t("Volume & Brightness")
                             subtitle: Tr.t("Show the level in the notch instead of the pop-up at the bottom")

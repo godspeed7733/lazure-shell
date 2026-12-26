@@ -126,16 +126,7 @@ echo "bstat=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)"
 
     readonly property bool btOn: Bluetooth.defaultAdapter !== null && Bluetooth.defaultAdapter.enabled
 
-    property bool recording: false
-    Process {
-        id: recPoll
-        command: ["sh", "-c", "pgrep -x 'wf-recorder|wl-screenrec|gpu-screen-reco' >/dev/null && echo yes || echo no"]
-        stdout: StdioCollector { onStreamFinished: mb.recording = text.trim() === "yes" }
-    }
-    Timer {
-        interval: 2000; repeat: true; running: true; triggeredOnStart: true
-        onTriggered: if (!recPoll.running) recPoll.running = true
-    }
+    readonly property bool recording: Rec.on
     property bool sharing: false
     property string sharers: ""
     Process {
@@ -466,6 +457,8 @@ echo "bstat=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)"
             { id: "sep" },
             { id: "settings", text: Tr.t("System Settings…"), hint: "⌃⌘," },
             { id: "sep" },
+            { id: "forcequit", text: Tr.t("Force Quit…"), hint: "⌥⌘⎋" },
+            { id: "sep" },
             { id: "lock",     text: Tr.t("Lock Screen"), hint: "⌃⌘Q" },
             { id: "sleep",    text: Tr.t("Sleep") },
             { id: "reboot",   text: Tr.t("Restart…"),   danger: true },
@@ -524,7 +517,7 @@ echo "bstat=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)"
                                                           "_", menuAddr, e.key])
         }
         else if (id === "cmd") Quickshell.execDetached(e.cmd)
-        else if (id === "win") { if (e.tl) e.tl.activate() }
+        else if (id === "win") { if (e.tl) Reveal.activate(e.tl) }
         else if (id === "minimize") { if (menuAddr !== "") LocalIpc.run(["genie", "minimizeList", menuAddr]) }
         else if (id === "hide") {
             const hs = Hyprland.toplevels.values, as = []
@@ -541,6 +534,7 @@ echo "bstat=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)"
         else if (id.indexOf("arr-") === 0) Quickshell.execDetached(["sh", "-c", 'sleep 0.15; [ -n "$2" ] && hyprctl dispatch focuswindow "address:$2" >/dev/null; exec lazure-arrange "$1" $2', "_", id.slice(4), menuAddr])
         else if (id === "about")    LocalIpc.run(["aboutmac", "open"])
         else if (id === "settings") Quickshell.execDetached(["lazure-settings"])
+        else if (id === "forcequit") LocalIpc.run(["forcequit", "open"])
         else if (id === "lock")     Quickshell.execDetached(["lazure-lock"])
         else if (id === "sleep")    Quickshell.execDetached(["systemctl", "suspend"])
         else if (id === "reboot" || id === "poweroff" || id === "logout") LocalIpc.run(["power", "ask", id])

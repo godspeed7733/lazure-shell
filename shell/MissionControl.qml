@@ -8,6 +8,9 @@ Scope {
     id: root
 
     property bool shown: false
+    property var dock: null
+    property string app: ""
+    property int cur: 0
     property int sel: 1
     property var wins: []
     property string winsKey: ""
@@ -17,8 +20,41 @@ Scope {
     property string dragTitle: ""
     property point dragPos: Qt.point(0, 0)
 
-    property real prog: shown ? 1 : 0
-    Behavior on prog { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+    property bool warm: false
+    Timer { running: true; interval: 4000; onTriggered: { root.warm = !root.shown; warmOff.start() } }
+    Timer { id: warmOff; interval: 400; onTriggered: root.warm = false }
+
+    property real drag: -1
+    property bool follow: false
+    property real drag0: 0
+    property bool opening: false
+    property real prog: drag >= 0 ? drag : (shown ? 1 : 0)
+    Behavior on prog { enabled: !root.follow; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+    Connections {
+        target: Trackpad
+        function onSwipeBegin(up) {
+            const p = root.prog
+            if (root.shown) {
+                if (up === (root.app === "")) return
+                root.opening = false
+            } else {
+                if (up ? !Trackpad.on("mission") : (!Trackpad.on("expose") || !Hyprland.activeToplevel)) return
+                root.opening = true
+            }
+            root.follow = true
+            root.drag0 = root.drag = p
+            if (root.opening) { if (up) root.open(); else root.openApp(root.keyOf(Hyprland.activeToplevel)) }
+            if (!root.shown) { root.follow = false; root.drag = -1 }
+        }
+        function onSwipeMove(mm) { if (root.follow) root.drag = Math.max(0, Math.min(1, root.drag0 + (root.opening ? mm : -mm) / 24)) }
+        function onSwipeEnd(v) {
+            if (!root.follow) return
+            const go = Math.abs(v) > 70 ? v > 0 : (root.opening ? root.drag > 0.4 : root.drag < 0.6)
+            root.follow = false
+            if (go !== root.opening) root.close()
+            root.drag = -1
+        }
+    }
 
     readonly property var wsIds: {
         let max = 5
@@ -54,10 +90,10 @@ Scope {
         return (o && o.class) ? o.class : ""
     }
     function iconOf(t) {
-        const c = classOf(t)
+        const c = keyOf(t) || classOf(t)
         if (c === "") return ""
-        const e = DesktopEntries.heuristicLookup(c)
-        return Quickshell.iconPath(e && e.icon ? e.icon : c.toLowerCase(), true) || ""
+        const e = dock.lookup(c), f = dock.fallbackApps[c]
+        return Theme.appIcon(e && e.icon ? e.icon : f ? f.icon : c.toLowerCase())
     }
 
     function miniWins(wsId) {
@@ -67,9 +103,20 @@ Scope {
         return out
     }
 
+    function keyOf(t) { return t.wayland ? dock.winKey(t.wayland) : "" }
+    function appWins(k) {
+        const out = []
+        for (const t of Hyprland.toplevels.values) if (keyOf(t) === k && isMapped(t)) out.push(t)
+        return out
+    }
+    function appName(k) {
+        const e = dock.lookup(k)
+        return e ? e.name : (dock.fallbackApps[k] ? dock.fallbackApps[k].name : k)
+    }
+
     function rebuild() {
-        const list = miniWins(sel)
-        const key = sel + ":" + list.map(t => t.address).join(",")
+        const list = app !== "" ? appWins(app) : miniWins(sel)
+        const key = (app || sel) + ":" + list.map(t => t.address).join(",")
         if (key !== winsKey) { winsKey = key; wins = list }
     }
 
@@ -115,11 +162,89 @@ Scope {
         const out = []
         for (const r of b)
             out.push({ x: ox + (r.x - x0) * k, y: oy + (r.y - y0) * k, w: r.w * k, h: r.h * k })
-        return out
+        const rows = rowLayout(list, W, H, k0, true)
+        return rows[0].w > out[0].w * 1.1 ? rows : out
     }
 
-    function open() {
+    function rowLayout(list, W, H, max, byPos) {
+        const n = list.length, lab = 30, gap = 36
+        if (n === 0 || W <= 0 || H <= 0) return []
+        const s = list.map((t, i) => { const p = posOf(t), z = sizeOf(t); return { i: i, w: z[0], h: z[1], cx: p[0] + z[0] / 2, cy: p[1] + z[1] / 2 } })
+        if (byPos) s.sort((a, b) => a.cy - b.cy)
+        let best = null
+        for (let r = 1; r <= n; r++) {
+            const per = Math.ceil(n / r), rows = []
+            for (let i = 0; i < n; i += per) rows.push(s.slice(i, i + per))
+            const w = Math.max(...rows.map(x => x.reduce((a, b) => a + b.w, 0))), h = rows.reduce((a, x) => a + Math.max(...x.map(b => b.h)), 0)
+            const k = Math.min(max, (W - gap * (per - 1)) / w, (H - lab * rows.length - gap * (rows.length - 1)) / h)
+            if (!best || k > best.k) best = { k: k, rows: rows, h: h, per: per }
+        }
+        cols = best.per
+        const k = best.k, out = []
+        let y = (H - best.h * k - lab * best.rows.length - gap * (best.rows.length - 1)) / 2
+        for (const row of best.rows) {
+            if (byPos) row.sort((a, b) => a.cx - b.cx)
+            const rh = Math.max(...row.map(b => b.h)) * k
+            let x = (W - row.reduce((a, b) => a + b.w, 0) * k - gap * (row.length - 1)) / 2
+            for (const b of row) { out[b.i] = { x: x, y: y + (rh - b.h * k) / 2, w: b.w * k, h: b.h * k }; x += b.w * k + gap }
+            y += rh + lab + gap
+        }
+        return out
+    }
+    property int cols: 1
+
+    function openApp(k) {
+        if (!k) return
+        app = k; cur = 0
+        begin()
+        cur = Math.max(0, wins.indexOf(Hyprland.activeToplevel))
+    }
+    function nextApp() {
+        const ks = []
+        for (const t of Hyprland.toplevels.values) { const k = keyOf(t); if (k && isMapped(t) && ks.indexOf(k) < 0) ks.push(k) }
+        if (ks.length < 2) return
+        app = ks[(ks.indexOf(app) + 1) % ks.length]; cur = 0
+        rebuild()
+    }
+    function open() { app = ""; begin() }
+    property string picked: ""
+    property var hidden: []
+    function onDesk(t) {
+        const o = t.lastIpcObject
+        return Hyprland.focusedWorkspace !== null && wsOf(t) === Hyprland.focusedWorkspace.id && !!o && o.at !== undefined && o.size !== undefined
+    }
+    function alpha(list, v, anim) {
+        for (const a of list) {
+            const p = "setprop address:" + addr({ address: a }) + " "
+            Hyprland.dispatch(p + "no_anim " + (anim ? 0 : 1))
+            Hyprland.dispatch(p + "opacity " + v)
+            Hyprland.dispatch(p + "opacity_inactive " + v)
+        }
+    }
+    function hideWin(a, anim) {
+        if (!shown || hidden.indexOf(a) >= 0) return
+        hidden = hidden.concat([a])
+        alpha([a], 0, anim)
+    }
+    property var arrived: []
+    function cover(a) { arrived = arrived.concat([a]); coverT.restart() }
+    Timer { id: coverT; interval: 60; onTriggered: { for (const a of root.arrived) root.hideWin(a, false); root.arrived = [] } }
+    function unhide() {
+        if (hidden.length === 0) return
+        if (picked !== "") Hyprland.dispatch("alterzorder top,address:" + addr({ address: picked }))
+        alpha(hidden, 1, false)
+        uncover.restart()
+    }
+    Timer { id: uncover; interval: 70; onTriggered: { for (const a of root.hidden) Hyprland.dispatch("setprop address:" + root.addr({ address: a }) + " no_anim 0"); root.hidden = [] } }
+    onShownChanged: LocalIpc.setOpen("mission", shown)
+    onHiddenChanged: if (!shown && prog <= 0.01 && hidden.length === 0 && pending !== "") afterUnmap.restart()
+    Component.onCompleted: Quickshell.execDetached(["sh", "-c", 'hyprctl -j clients | jq -r ".[].address" | while read -r a; do [ "$(hyprctl getprop "address:$a" opacity)" = 0 ] && hyprctl --batch "dispatch setprop address:$a opacity 1 ; dispatch setprop address:$a opacity_inactive 1" >/dev/null; done'])
+
+    function begin() {
+        picked = ""
+        if (uncover.running) { uncover.stop(); hidden = [] }
         pending = ""; afterClose.stop(); afterUnmap.stop()
+        Reveal.restore("")
         Hyprland.refreshWorkspaces()
         Hyprland.refreshToplevels()
         const fw = Hyprland.focusedWorkspace
@@ -127,10 +252,13 @@ Scope {
         winsKey = ""
         rebuild()
         shown = true
+        if (app !== "") for (const t of Hyprland.toplevels.values) if (onDesk(t) && wins.indexOf(t) < 0) hideWin(t.address, true)
     }
     function close() {
         if (!shown) return
         shown = false
+        const back = hidden.filter(a => !wins.some(t => t.address === a && onDesk(t)))
+        if (back.length > 0) { alpha(back, 1, true); hidden = hidden.filter(a => back.indexOf(a) < 0) }
         closedAt = Date.now()
         dragAddr = ""
     }
@@ -141,7 +269,8 @@ Scope {
         afterClose.restart()
     }
     function focusWin(t) {
-        pending = "focuswindow address:" + addr(t)
+        pending = (wsOf(t) < 0 ? "restore " : "focuswindow address:") + addr(t)
+        picked = t.address
         close()
         afterClose.restart()
     }
@@ -151,10 +280,11 @@ Scope {
         onTriggered: root.flushPending()
     }
     Timer { id: afterUnmap; interval: 60; onTriggered: root.flushPending() }
-    onProgChanged: if (!shown && prog <= 0.01 && pending !== "") afterUnmap.restart()
+    onProgChanged: if (!shown && prog <= 0.01 && !follow) { if (hidden.length > 0) unhide(); else if (pending !== "") afterUnmap.restart() }
     function flushPending() {
         afterClose.stop(); afterUnmap.stop()
-        if (pending !== "") Hyprland.dispatch(pending)
+        if (pending.indexOf("restore ") === 0) dock.genie.restore(pending.slice(8))
+        else if (pending !== "") Hyprland.dispatch(pending)
         pending = ""
     }
     function closeWin(t) {
@@ -193,6 +323,11 @@ Scope {
             else if (Date.now() - root.closedAt > 250) root.open()
         }
         function open(): void { root.open() }
+        function app(): void {
+            if (root.shown) root.close()
+            else if (Date.now() - root.closedAt > 250 && Hyprland.activeToplevel) root.openApp(root.keyOf(Hyprland.activeToplevel))
+        }
+        function appOf(key: string): void { root.openApp(key) }
         function close(): void { root.close() }
     }
 
@@ -213,7 +348,9 @@ Scope {
                 function onShownChanged() { if (root.shown) win.live = win.mine }
             }
 
-            visible: live && (root.shown || root.prog > 0.01)
+            visible: (live && (root.shown || root.prog > 0.01 || root.hidden.length > 0)) || root.warm
+            mask: root.warm && !root.shown ? nothing : null
+            Region { id: nothing }
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
@@ -222,6 +359,7 @@ Scope {
             WlrLayershell.keyboardFocus: (root.shown && win.live) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             function cardAt(p) {
+                if (root.app !== "") return 0
                 for (let i = 0; i < stripRep.count; i++) {
                     const it = stripRep.itemAt(i)
                     if (!it) continue
@@ -234,12 +372,21 @@ Scope {
             Item {
                 id: ov
                 anchors.fill: parent
-                opacity: root.prog
                 focus: true
                 onVisibleChanged: if (visible) forceActiveFocus()
 
                 Keys.onPressed: (e) => {
                     if (e.key === Qt.Key_Escape) { root.close(); e.accepted = true }
+                    else if (root.app !== "") {
+                        const n = root.wins.length
+                        if (e.key === Qt.Key_Tab) root.nextApp()
+                        else if (n > 0 && e.key === Qt.Key_Right) root.cur = (root.cur + 1) % n
+                        else if (n > 0 && e.key === Qt.Key_Left) root.cur = (root.cur + n - 1) % n
+                        else if (e.key === Qt.Key_Down) root.cur = Math.max(0, Math.min(n - 1, root.cur + root.cols))
+                        else if (e.key === Qt.Key_Up) root.cur = Math.max(0, root.cur - root.cols)
+                        else if (n > 0 && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) root.focusWin(root.wins[root.cur])
+                        e.accepted = true
+                    }
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.go(root.sel); e.accepted = true }
                     else if (e.key === Qt.Key_Right) { root.select(Math.min(root.wsIds.length, root.sel + 1)); e.accepted = true }
                     else if (e.key === Qt.Key_Left) { root.select(Math.max(1, root.sel - 1)); e.accepted = true }
@@ -252,7 +399,8 @@ Scope {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: Theme.dark ? Qt.rgba(0.04, 0.05, 0.08, 0.52) : Qt.rgba(1, 1, 1, 0.42)
+                    opacity: root.prog
+                    color: Theme.dark ? Qt.rgba(0.04, 0.05, 0.08, 0.34) : Qt.rgba(1, 1, 1, 0.28)
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -260,13 +408,25 @@ Scope {
                 }
 
                 Rectangle {
+                    visible: root.app === ""
                     width: parent.width
                     height: 188
                     y: -188 * (1 - root.prog)
                     color: Theme.dark ? Qt.rgba(0.12, 0.12, 0.13, 0.72) : Qt.rgba(0.96, 0.95, 0.94, 0.80)
                 }
                 Row {
+                    visible: root.app !== ""
+                    opacity: root.prog
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 64
+                    spacing: 10
+                    Image { anchors.verticalCenter: parent.verticalCenter; width: 28; height: 28; sourceSize: Qt.size(56, 56); source: root.wins.length > 0 ? root.iconOf(root.wins[0]) : ""; visible: source != "" }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: root.app !== "" ? root.appName(root.app) : ""; color: Theme.fg; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Bold }
+                }
+                Row {
                     id: strip
+                    visible: root.app === ""
+                    opacity: root.prog
                     spacing: 26
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 68 - 24 * (1 - root.prog)
@@ -354,20 +514,21 @@ Scope {
                 Item {
                     id: grid
                     anchors {
-                        top: strip.bottom; topMargin: 40
+                        top: parent.top; topMargin: root.app !== "" ? 120 : 68 + strip.height + 40
                         bottom: parent.bottom; bottomMargin: 100
                         left: parent.left; leftMargin: 90
                         right: parent.right; rightMargin: 90
                     }
-                    readonly property var layout: root.computeLayout(root.wins, width, height,
+                    readonly property var layout: root.app !== "" ? root.rowLayout(root.wins, width, height, 0.85, false) : root.computeLayout(root.wins, width, height,
                                       win.mon && win.mon.lastIpcObject ? (win.mon.lastIpcObject.x || 0) : 0,
                                       win.mon && win.mon.lastIpcObject ? (win.mon.lastIpcObject.y || 0) : 0,
                                       win.width, win.height)
 
                     Text {
                         anchors.centerIn: parent
+                        opacity: root.prog
                         visible: root.wins.length === 0
-                        text: "No Windows"
+                        text: Tr.t("No Windows")
                         color: Theme.fg2
                         font.family: Theme.font
                         font.pixelSize: 20
@@ -382,17 +543,27 @@ Scope {
                             required property var modelData
                             required property int index
                             readonly property var lay: grid.layout[index] || ({ x: 0, y: 0, w: 0, h: 0 })
-                            readonly property bool hot: tma.containsMouse && root.dragAddr === ""
+                            readonly property bool hot: (root.app !== "" ? root.cur === index : tma.containsMouse) && root.dragAddr === ""
                             readonly property bool beingDragged: root.dragAddr === modelData.address
 
-                            x: lay.x; y: lay.y; width: lay.w; height: lay.h
-                            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                            Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                            Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                            Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            readonly property var geo: modelData.lastIpcObject
+                            readonly property bool here: win.live && root.onDesk(modelData) && lay.w > 0
+                            readonly property bool ready: here && root.shown && shot.hasContent
+                            onReadyChanged: if (ready) root.cover(modelData.address)
+                            readonly property real p: here ? root.prog : 1
+                            function mix(from, to) { return from + (to - from) * p }
+                            x: here ? mix(geo.at[0] - win.modelData.x - grid.x, lay.x) : lay.x
+                            y: here ? mix(geo.at[1] - win.modelData.y - grid.y, lay.y) : lay.y
+                            width: here ? mix(geo.size[0], lay.w) : lay.w
+                            height: here ? mix(geo.size[1], lay.h) : lay.h
+                            z: root.prog === 1 ? 0 : root.picked === modelData.address ? 1 : geo && geo.focusHistoryID !== undefined ? -geo.focusHistoryID : 0
+                            Behavior on x { enabled: root.prog === 1; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            Behavior on y { enabled: root.prog === 1; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            Behavior on width { enabled: root.prog === 1; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            Behavior on height { enabled: root.prog === 1; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
-                            opacity: beingDragged ? 0.3 : 1
-                            scale: (0.9 + 0.1 * root.prog) * (hot ? 1.025 : 1)
+                            opacity: beingDragged ? 0.3 : (here ? 1 : root.prog)
+                            scale: (here ? 1 : 0.9 + 0.1 * root.prog) * (hot && root.prog === 1 ? 1.025 : 1)
                             Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                             Rectangle {
@@ -400,10 +571,11 @@ Scope {
                                 anchors.margins: -2
                                 radius: 14
                                 color: Qt.rgba(0, 0, 0, 0.28)
-                                opacity: th.hot ? 0.9 : 0.6
+                                opacity: (th.hot ? 0.9 : 0.6) * root.prog
                             }
 
                             ScreencopyView {
+                                id: shot
                                 anchors.fill: parent
                                 captureSource: th.modelData.wayland
                                 live: true
@@ -416,13 +588,14 @@ Scope {
                                 color: "transparent"
                                 border.width: 3
                                 border.color: Theme.accent
-                                opacity: th.hot ? 1 : 0
+                                opacity: th.hot && root.prog === 1 ? 1 : 0
                                 Behavior on opacity { NumberAnimation { duration: 120 } }
                             }
 
                             Row {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: parent.height + 8
+                                opacity: root.prog
                                 spacing: 7
                                 Image {
                                     width: 18; height: 18
@@ -447,6 +620,7 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                onContainsMouseChanged: if (containsMouse && root.prog === 1) root.cur = th.index
                                 property point p0
                                 property bool dragging: false
                                 property bool moved: false
@@ -480,7 +654,7 @@ Scope {
                                 x: -9; y: -9
                                 width: 26; height: 26
                                 radius: 13
-                                visible: th.hot || xma.containsMouse
+                                visible: (th.hot || xma.containsMouse) && root.prog === 1
                                 color: xma.containsMouse ? Theme.danger : Qt.rgba(0.15, 0.15, 0.17, 0.85)
                                 border.width: 1
                                 border.color: Qt.rgba(1, 1, 1, 0.25)

@@ -1,6 +1,7 @@
 import QtQuick
 import "fmt.js" as Fmt
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 
@@ -12,14 +13,17 @@ Item {
 
     readonly property bool exp: !!nt && nt.expanded
     readonly property bool music: !!nt && nt.has
-    readonly property string view: !nt ? "home" : (nt.view === "music" && music ? "music" : (nt.view === "shelf" && nt.shelfOn ? "shelf" : "home"))
+    readonly property string view: !nt ? "home" : (nt.view === "music" && music ? "music" : nt.view === "timer" ? "timer" : (nt.view === "shelf" && nt.shelfOn ? "shelf" : "home"))
     readonly property real barH: 30
     readonly property bool act: !!nt && nt.act !== null && !exp
     property var la: ({ kind: "", icon: "", color: "white", title: "", sub: "", right: "", level: -1, img: "" })
     readonly property bool awayKind: la.kind === "away"
     Connections { target: nb.nt; function onActChanged() { if (nb.nt.act) nb.la = nb.nt.act } }
     readonly property bool levelKind: la.kind === "volume" || la.kind === "brightness"
-    readonly property bool focusDot: !!nt && nt.focusOn && Focus.active && !exp && !music && !act
+    readonly property string live: nt ? nt.live : ""
+    readonly property bool compact: music || live !== ""
+    readonly property color liveColor: live === "rec" ? Theme.red : Theme.orange
+    readonly property bool focusDot: !!nt && nt.focusOn && Focus.active && !exp && !compact && !act
 
     component RoundImg: Item {
         id: ri
@@ -85,16 +89,38 @@ Item {
         MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; onClicked: tb.clicked() }
     }
 
+    component RecDot: Rectangle {
+        id: rd
+        width: 8; height: 8; radius: 4; color: Theme.red
+        SequentialAnimation on opacity {
+            running: rd.visible && Rec.on; loops: Animation.Infinite
+            NumberAnimation { to: 0.35; duration: Theme.dur(800); easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1; duration: Theme.dur(800); easing.type: Easing.InOutSine }
+        }
+    }
+    component Btn: Rectangle {
+        id: bt
+        property string label
+        property bool primary: false
+        signal clicked()
+        width: Math.max(46, btT.implicitWidth + 24); height: 32; radius: 16
+        color: primary ? (btMa.containsMouse ? Qt.lighter(Theme.orange, 1.15) : Theme.orange) : Qt.rgba(1, 1, 1, btMa.containsMouse ? 0.24 : 0.14)
+        scale: btMa.pressed ? 0.93 : 1
+        Behavior on scale { NumberAnimation { duration: 110; easing.type: Theme.ease(Easing.OutBack) } }
+        Text { id: btT; anchors.centerIn: parent; text: bt.label; color: bt.primary ? "black" : "white"; font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+        MouseArea { id: btMa; anchors.fill: parent; hoverEnabled: true; onClicked: bt.clicked() }
+    }
+
     Rectangle {
         id: pill
         readonly property real topOff: 26
-        readonly property real w: !nb.vis ? 120 : nb.exp ? 640 : nb.act ? (nb.levelKind ? 300 : nb.awayKind ? 360 : 340) : nb.music ? 236 : 196
-        readonly property real h: !nb.vis ? 0 : nb.exp ? 190 : nb.act ? (nb.awayKind ? 48 : 36) : nb.music ? 34 : nb.barH
+        readonly property real w: !nb.vis ? 120 : nb.exp ? 640 : nb.act ? (nb.levelKind ? 300 : nb.awayKind ? 360 : 340) : nb.compact ? (nb.live !== "" && nb.nt.liveText.length > 5 ? 262 : 236) : 196
+        readonly property real h: !nb.vis ? 0 : nb.exp ? 190 : nb.act ? (nb.awayKind ? 48 : 36) : nb.compact ? 34 : nb.barH
         width: w
         height: topOff + h
         x: (parent.width - width) / 2
         y: -topOff + (!nb.vis ? -4 : 0)
-        radius: nb.exp ? 26 : nb.act ? 16 : nb.music ? 15 : 11
+        radius: nb.exp ? 26 : nb.act ? 16 : nb.compact ? 15 : 11
         color: "#000000"
         opacity: nb.vis ? 1 : 0
         clip: true
@@ -201,12 +227,22 @@ Item {
 
         Item {
             y: pill.topOff; width: parent.width; height: 34
-            opacity: !nb.exp && nb.music && !nb.act ? 1 : 0
+            opacity: !nb.exp && nb.compact && !nb.act ? 1 : 0
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: 180 } }
-            RoundImg { x: 10; y: 6; width: 22; height: 22; radius: 6; px: 64; source: nb.nt ? nb.nt.art : ""; visible: !!nb.nt && nb.nt.art !== "" }
-            Icon { visible: !!nb.nt && nb.nt.art === ""; x: 14; y: 10; name: "music"; size: 13; color: "white"; reactive: false }
-            Eq { anchors.right: parent.right; anchors.rightMargin: 14; y: 10; running: !!nb.nt && nb.nt.playing && !nb.exp; barColor: Theme.green }
+            RoundImg { x: 10; y: 6; width: 22; height: 22; radius: 6; px: 64; source: nb.nt ? nb.nt.art : ""; visible: nb.music && nb.nt.art !== "" }
+            Icon { visible: nb.music && nb.nt.art === ""; x: 14; y: 10; name: "music"; size: 13; color: "white"; reactive: false }
+            Eq { visible: nb.live === ""; anchors.right: parent.right; anchors.rightMargin: 14; y: 10; running: !!nb.nt && nb.nt.playing && !nb.exp; barColor: Theme.green }
+            RecDot { visible: nb.live === "rec"; x: nb.music ? liveT.x - 14 : 16; y: 13 }
+            Icon { visible: nb.live === "timer" && !nb.music; x: 13; y: 9; name: "clock"; size: 16; color: nb.liveColor; reactive: false }
+            Text {
+                id: liveT
+                visible: nb.live !== ""
+                anchors.right: parent.right; anchors.rightMargin: 14; y: 9
+                text: nb.nt ? nb.nt.liveText : ""
+                opacity: nb.live === "timer" && !nb.nt.ck.tmRun ? 0.55 : 1
+                color: nb.liveColor; font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+            }
         }
 
         Item {
@@ -221,12 +257,27 @@ Item {
                 x: 16; y: 3; spacing: 2
                 Tab { icon: "home"; on: nb.view === "home"; onClicked: nb.nt.view = "home" }
                 Tab { visible: nb.music; icon: "music"; on: nb.view === "music"; onClicked: nb.nt.view = "music" }
+                Tab { icon: "clock"; on: nb.view === "timer"; onClicked: nb.nt.view = "timer" }
                 Tab { visible: !!nb.nt && nb.nt.shelfOn; icon: "folder"; on: nb.view === "shelf"; onClicked: nb.nt.view = "shelf" }
             }
             Row {
                 id: statusRow
                 anchors.right: batRow.left; anchors.rightMargin: 16; y: 6
                 spacing: 14
+                Rectangle {
+                    visible: Rec.on
+                    width: recRow.width + 18; height: 22; radius: 11
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Qt.rgba(1, 0.27, 0.23, recMa.containsMouse && Rec.own ? 0.42 : 0.26)
+                    Row {
+                        id: recRow
+                        anchors.centerIn: parent; spacing: 7
+                        RecDot { anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: nb.nt ? nb.nt.recText : ""; color: "white"; font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                        Rectangle { visible: Rec.own; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 2; color: "white" }
+                    }
+                    MouseArea { id: recMa; anchors.fill: parent; hoverEnabled: true; enabled: Rec.own; onClicked: Quickshell.execDetached(["lazure-record-toggle"]) }
+                }
                 Row {
                     visible: !!nb.nt && nb.nt.phones !== null
                     spacing: 5
@@ -396,7 +447,7 @@ Item {
                 Item {
                     id: evs
                     x: 352; y: 42; width: 640 - 352 - 24; height: 150
-                    readonly property var items: nb.nt ? nb.nt.dayEvents(nb.nt.selDay, nb.nt.rev) : []
+                    readonly property var items: nb.nt ? nb.nt.dayEvents(nb.nt.selDay, nb.nt.rev).concat(nb.nt.dayReminders(nb.nt.selDay)) : []
                     Text {
                         visible: evs.items.length === 0
                         y: 4
@@ -412,14 +463,16 @@ Item {
                                 id: er
                                 required property var modelData
                                 width: evs.width; height: 40
-                                Rectangle { x: 0; y: 2; width: 3; height: parent.height - 4; radius: 1.5; color: er.modelData.color }
+                                readonly property bool rem: er.modelData.rem !== undefined
+                                readonly property int tx: rem ? 26 : 12
+                                Rectangle { visible: !er.rem; x: 0; y: 2; width: 3; height: parent.height - 4; radius: 1.5; color: er.modelData.color }
                                 Text {
-                                    x: 12; y: 2; width: parent.width - 12 - 56
+                                    x: er.tx; y: 2; width: parent.width - x - 56
                                     text: er.modelData.title; elide: Text.ElideRight
                                     color: "white"; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Bold
                                 }
                                 Text {
-                                    x: 12; y: 21; width: parent.width - 12 - 56
+                                    x: er.tx; y: 21; width: parent.width - x - 56
                                     visible: er.modelData.location !== ""
                                     text: er.modelData.location; elide: Text.ElideRight
                                     color: Qt.rgba(1, 1, 1, 0.55); font.family: Theme.font; font.pixelSize: Theme.tSubhead
@@ -429,7 +482,19 @@ Item {
                                     Text { anchors.right: parent.right; text: er.modelData.t1; color: Qt.rgba(1, 1, 1, 0.85); font.family: Theme.font; font.pixelSize: Theme.tCallout; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
                                     Text { anchors.right: parent.right; text: er.modelData.t2; color: Qt.rgba(1, 1, 1, 0.5); font.family: Theme.font; font.pixelSize: Theme.tCallout; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
                                 }
-                                MouseArea { anchors.fill: parent; onClicked: LocalIpc.run(["calendar", "open"]) }
+                                MouseArea { anchors.fill: parent; onClicked: LocalIpc.run([er.rem ? "reminders" : "calendar", "open"]) }
+                                Rectangle {
+                                    id: tick
+                                    property bool on: false
+                                    visible: er.rem
+                                    y: 3; width: 17; height: 17; radius: 8.5
+                                    color: on ? er.modelData.color : "transparent"
+                                    border.width: 1.5; border.color: er.modelData.color
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Icon { anchors.centerIn: parent; name: "check"; size: 11; color: "white"; reactive: false; visible: tick.on }
+                                    MouseArea { anchors.fill: parent; anchors.margins: -7; onClicked: { tick.on = true; tickT.start() } }
+                                    Timer { id: tickT; interval: 450; onTriggered: nb.nt.rm.update(er.modelData.rem, { done: true }) }
+                                }
                             }
                         }
                         Text {
@@ -439,6 +504,68 @@ Item {
                             color: Qt.rgba(1, 1, 1, 0.55); font.family: Theme.font; font.pixelSize: Theme.tCallout
                         }
                     }
+                }
+            }
+
+            Item {
+                id: tmV
+                anchors.fill: parent
+                opacity: nb.view === "timer" ? 1 : 0
+                visible: opacity > 0.01
+                Behavior on opacity { NumberAnimation { duration: 180 } }
+                readonly property var ck: nb.nt ? nb.nt.ck : null
+                readonly property bool on: !!nb.nt && nb.nt.tmOn
+                Shape {
+                    x: 24; y: 42; width: 124; height: 124
+                    preferredRendererType: Shape.CurveRenderer
+                    component Arc: ShapePath {
+                        property real part: 1
+                        strokeWidth: 7; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                        PathAngleArc { centerX: 62; centerY: 62; radiusX: 58; radiusY: 58; startAngle: -90; sweepAngle: 360 * part }
+                    }
+                    Arc { strokeColor: Qt.rgba(1, 1, 1, 0.16) }
+                    Arc { strokeColor: tmV.on ? Theme.orange : "transparent"; part: tmV.ck ? tmV.ck.tmRemain() / (tmV.ck.tmSet * 1000) : 0 }
+                }
+                Text {
+                    x: 24; y: 42; width: 124; height: 124
+                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    text: nb.nt ? nb.nt.tmText : ""
+                    color: "white"; font.family: Theme.font; font.pixelSize: text.length > 5 ? 24 : 30; font.weight: Font.Medium; font.features: { "tnum": 1 }
+                }
+                WheelHandler { enabled: !tmV.on; onWheel: e => tmV.step(e.angleDelta.y > 0 ? 60 : -60) }
+                function step(s) { ck.tmSetSecs(Math.max(60, ck.tmSet + s)) }
+                Text {
+                    x: 172; y: 44
+                    text: Tr.t("Timer")
+                    color: "white"; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.Bold
+                }
+                Text {
+                    x: 172; y: 68
+                    text: !tmV.on ? Tr.t("Pick a length, or scroll to set it")
+                        : !tmV.ck.tmRun ? Tr.t("Paused") : Tr.t("Ends at") + " " + nb.nt.tfmt(tmV.ck.tmEnd)
+                    color: Qt.rgba(1, 1, 1, 0.6); font.family: Theme.font; font.pixelSize: Theme.tBody
+                }
+                Row {
+                    visible: !tmV.on
+                    x: 172; y: 94; spacing: 7
+                    Repeater {
+                        model: [1, 3, 5, 10, 15, 25, 45, 60]
+                        Btn { required property int modelData; label: modelData; onClicked: { tmV.ck.tmSetSecs(modelData * 60); tmV.ck.tmStart() } }
+                    }
+                }
+                Row {
+                    visible: !tmV.on
+                    x: 172; y: 134; spacing: 7
+                    Btn { label: "−1"; onClicked: tmV.step(-60) }
+                    Btn { label: "+1"; onClicked: tmV.step(60) }
+                    Btn { label: Tr.t("Start"); primary: true; onClicked: tmV.ck.tmStart() }
+                }
+                Row {
+                    visible: tmV.on
+                    x: 172; y: 114; spacing: 8
+                    Btn { label: Tr.t("Cancel"); onClicked: tmV.ck.tmCancel() }
+                    Btn { label: tmV.ck && tmV.ck.tmRun ? Tr.t("Pause") : Tr.t("Resume"); primary: true; onClicked: tmV.ck.tmRun ? tmV.ck.tmPause() : tmV.ck.tmStart() }
+                    Btn { label: "+1:00"; onClicked: tmV.ck.tmAdd(60) }
                 }
             }
 
@@ -535,7 +662,7 @@ Item {
                     anchors.right: parent.right; anchors.rightMargin: 22; y: 56
                     spacing: 10
                     Repeater {
-                        model: [{ k: "drop", icon: "lazdrop", t: "LazDrop" }, { k: "clear", icon: "trash", t: Tr.t("Clear") }]
+                        model: [{ k: "drop", icon: "lazdrop", t: "LazDrop" }, { k: "clear", icon: "trash", t: Tr.tc("shelf", "Clear") }]
                         delegate: Item {
                             id: sb
                             required property var modelData

@@ -10,7 +10,7 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ ];
       example = [ "alice" ];
-      description = "Users added to the input and uinput groups. The Super shortcuts need this.";
+      description = "Users added to the input and uinput groups. The Super shortcuts and the trackpad gestures need this.";
     };
 
     openFirewall = lib.mkOption {

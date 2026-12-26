@@ -1,15 +1,15 @@
 {
-  "version": "1.4.0",
-  "date": "2026-12-25",
+  "version": "1.5.0",
+  "date": "2026-12-26",
   "notes": [
-    "New: rest the pointer on the green window button to move, resize or arrange up to four windows",
-    "Snapping and arranging windows is smooth to the end: no flash or square corners when the window settles",
-    "Browser: new glass design, faster start, lower memory use, and common ad and tracker servers are blocked",
-    "New minimise animation: windows slide into their place in the Dock and stay there as a thumbnail",
-    "Minimising and restoring no longer stutters when several large windows are open",
-    "Restored windows are sharp from the first frame",
-    "Bluetooth headphones: a connection attempt that gets no answer is cancelled and repeated instead of blocking for up to a minute",
-    "Minimised windows leave the Dock when their app quits",
-    "Fixed a style warning in GNOME apps"
+    "New: trackpad gestures that follow your fingers. Three fingers up for Mission Control, three down for App Exposé, two fingers in from the right edge for Notification Center",
+    "New: pinch with four fingers for Launchpad, spread them to show the desktop, pinch with three to zoom the screen, and swipe with two in Files to go back and forward",
+    "Clicking the trackpad with two fingers is now the right click. You can change this, and turn off any gesture, in System Settings → Trackpad",
+    "New: click the wallpaper to move all windows aside, and click it again to bring them back",
+    "New: click the thumbnail of a screenshot or recording to draw on it, crop it or trim it",
+    "New: the notch shows running timers and screen recordings, and lists your reminders",
+    "Notifications are grouped by app and have action buttons, such as Reply",
+    "New: App Exposé shows all windows of one app (Ctrl ↓), and Force Quit closes an app that hangs (Alt Super Esc)",
+    "Mission Control places overlapping windows in clear rows, and the real windows no longer show through behind them"
   ]
 }

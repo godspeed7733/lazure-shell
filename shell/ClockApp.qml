@@ -158,11 +158,13 @@ Scope {
     function tmPause() { if (tmRun) { tmLeft = Math.max(0, tmEnd - Date.now()); tmRun = false } }
     function tmCancel() { tmRun = false; tmLeft = tmSet * 1000 }
     function tmSetSecs(s) { tmSet = Math.max(1, s); if (!tmRun) tmLeft = tmSet * 1000 }
+    function tmAdd(s) { tmSet += s; if (tmRun) tmEnd += s * 1000; else tmLeft += s * 1000 }
+    signal tmDone()
     Timer {
         interval: 100; repeat: true; running: ck.tmRun
         onTriggered: {
             ck.tmNow = Date.now()
-            if (ck.tmNow >= ck.tmEnd) { ck.tmRun = false; ck.tmLeft = ck.tmSet * 1000; ck.ring("Timer", "Time's up"); }
+            if (ck.tmNow >= ck.tmEnd) { ck.tmRun = false; ck.tmLeft = ck.tmSet * 1000; ck.ring(Tr.t("Timer"), Tr.t("Time's up")); ck.tmDone() }
         }
     }
     function fmtSecs(ms) {

@@ -123,12 +123,15 @@ arrange() {
   esac
 }
 
+case "${1:-}" in press|release|fit) ;; *) [ -e "${XDG_RUNTIME_DIR:-/tmp}/lazure-reveal" ] && { lazure-ipc reveal toggle; sleep 0.05; } ;; esac
+
 case "${1:-}" in
   press|release)
     [ "${1:-}" = release ] && [ -e "${XDG_RUNTIME_DIR:-/tmp}/lazure-game" ] && { rm -f "$RUN/press"; exit 0; }
     [ -e "${XDG_RUNTIME_DIR:-/tmp}/lazure-game" ] && exit 0
   ;;&
   press)
+    [ -e "${XDG_RUNTIME_DIR:-/tmp}/lazure-reveal" ] && { rm -f "$RUN/press"; exit 0; }
     P="$(hyprctl cursorpos -j 2>/dev/null)"
     hyprctl clients -j | jq -r --arg a "${2:-}" --argjson p "$P" --argjson ws "$(hyprctl monitors -j | jq -c '[.[].activeWorkspace.id]')" "$JQ_DEFS"'
       [ .[] | select(.mapped and .floating and (.workspace.id as $w | $ws | index($w)))

@@ -77,6 +77,7 @@ Scope {
     }
 
     onShownChanged: {
+        Trackpad.launchpadOpen = shown
         if (shown) {
             input.text = ""
             cat = "all"

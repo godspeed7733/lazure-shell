@@ -84,10 +84,10 @@ Item {
 
     function focusApp() {
         const w = modelData.wins
-        if (w.length === 1) { w[0].activate(); return }
+        if (w.length === 1) { Reveal.activate(w[0]); return }
         let cur = -1
         for (let i = 0; i < w.length; i++) if (w[i].activated) cur = i
-        w[(cur + 1) % w.length].activate()
+        Reveal.activate(w[(cur + 1) % w.length])
     }
 
     Item {

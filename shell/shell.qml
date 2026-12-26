@@ -7,7 +7,7 @@ ShellRoot {
     EmojiPicker {}
     Dock { id: dockC; genie: genieC }
     SettingsApp {}
-    MissionControl {}
+    MissionControl { dock: dockC }
     Switcher {}
     Launchpad {}
     HotCorners {}
@@ -15,14 +15,15 @@ ShellRoot {
     TopBar {}
     OSD {}
     Screenshot {}
+    Markup {}
     Lock {}
     Widgets { id: widgetsC }
     CalendarApp {}
     Calculator {}
     NotesApp {}
     MessagesApp {}
-    RemindersApp {}
-    ClockApp {}
+    RemindersApp { id: remindersC }
+    ClockApp { id: clockC }
     WeatherApp {}
     ActivityMonitor {}
     PreviewApp {}
@@ -41,6 +42,7 @@ ShellRoot {
     Genie { id: genieC; dock: dockC }
     Arrange {}
     StageStrip {}
+    RevealZone {}
     GameMode {}
     CursorShake {}
     TileMenu {}
@@ -48,7 +50,8 @@ ShellRoot {
     TitleBars {}
     BtPair {}
     PowerDialog {}
+    ForceQuit { dock: dockC }
     Welcome {}
-    Notch {}
+    Notch { ck: clockC; rm: remindersC }
     SoftwareUpdate {}
 }

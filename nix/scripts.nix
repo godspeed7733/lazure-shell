@@ -63,7 +63,9 @@ with pkgs;
         pkill -KILL wf-recorder
         notify-send -i media-record "Record" "Stopped (forced) – the last file may be damaged"
       else
-        notify-send -i media-record "Record" "Stopped"
+        FILE="$(cat "$ST/rec-file" 2>/dev/null)"; IMG="''${XDG_RUNTIME_DIR:-/tmp}/lazure-rec.jpg"
+        if [ -s "$FILE" ] && lazure-video thumb "$FILE" "$IMG"; then lazure-ipc screenshot recorded "$FILE" "$IMG"
+        else notify-send -i media-record "Record" "Stopped"; fi
       fi
       cleanup_audio
       exit 0
@@ -117,6 +119,7 @@ with pkgs;
 
     mkdir -p "$HOME/Videos"
     OUT_FILE="$HOME/Videos/Recording_$(date +%Y%m%d_%H%M%S).mp4"
+    echo "$OUT_FILE" > "$ST/rec-file"
     setsid -f wf-recorder "''${ARGS[@]}" -f "$OUT_FILE" >/dev/null 2>&1
     notify-send -i media-record "Record" "Started"
   '')
@@ -579,6 +582,11 @@ with pkgs;
       exec ${pkgs.bash}/bin/bash ${../shell/lazure-arrange.sh} "$@"
     '')
 
+    (writeShellScriptBin "lazure-video" ''
+      export PATH="${pkgs.ffmpeg}/bin:${pkgs.gawk}/bin:${pkgs.coreutils}/bin:${pkgs.gnused}/bin:$PATH"
+      exec ${pkgs.bash}/bin/bash ${../shell/lazure-video.sh} "$@"
+    '')
+
     (writeShellScriptBin "lazure-backup" ''
       export PATH="${pkgs.rsync}/bin:${pkgs.coreutils}/bin:${pkgs.findutils}/bin:${pkgs.gnused}/bin:${pkgs.gnugrep}/bin:${pkgs.gawk}/bin:${pkgs.util-linux}/bin:${pkgs.procps}/bin:${pkgs.libnotify}/bin:$PATH"
       exec ${pkgs.bash}/bin/bash ${../shell/lazure-backup.sh} "$@"
@@ -940,6 +948,33 @@ with pkgs;
 
       if __name__ == "__main__":
           main()
+    '')
+
+    (writeShellScriptBin "lazure-trackpad-daemon" ''
+      exec ${python3}/bin/python3 -u ${../shell/lazure-trackpad.py}
+    '')
+
+    (writeShellScriptBin "lazure-trackpad" ''
+      #!/usr/bin/env bash
+      F="$HOME/.local/state/lazure-settings/trackpad"
+      if [ "$1" = set ]; then
+        mkdir -p "$(dirname "$F")"; touch "$F"
+        t="$(grep -v "^$2=" "$F")"; printf '%s\n' "$t" "$2=$3" | sed '/^$/d' > "$F"
+        case "$2" in fingers|drag3|spaces|zoom|rightclick) ;; *) exit 0 ;; esac
+      fi
+      get() { v="$(sed -n "s/^$1=//p" "$F" 2>/dev/null | tail -n 1)"; echo "''${v:-$2}"; }
+      hk() { hyprctl keyword "$@" >/dev/null; }
+      n=3; d3=0; cf=true
+      [ "$(get fingers 3)" = 4 ] && n=4
+      [ "$(get drag3 off)" = on ] && { n=4; d3=1; }
+      [ "$(get rightclick two)" = corner ] && cf=false
+      hk input:touchpad:drag_3fg $d3
+      hk input:touchpad:clickfinger_behavior $cf
+      hk gesture "3, horizontal, unset"; hk gesture "4, horizontal, unset"; hk gesture "3, pinch, unset"
+      [ "$(get spaces on)" = off ] || hk gesture "$n, horizontal, workspace"
+      if [ "$(get zoom on)" = off ] || [ $d3 = 1 ]; then hk cursor:zoom_factor 1
+      else hk gesture "3, pinch, cursorZoom, 1, live"; fi
+      exit 0
     '')
 
     (writeShellScriptBin "lazure-input-restore" ''

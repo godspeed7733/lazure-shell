@@ -454,6 +454,7 @@ Scope {
             for (let i = 0; i < it.wins.length && i < 6; i++)
                 out.push({ id: "win", text: it.wins[i].title || it.name, win: it.wins[i], check: it.wins[i].activated })
             out.push({ id: "sep" })
+            out.push({ id: "expose", text: Tr.t("Show All Windows") })
         }
         out.push({ id: "open", text: it.wins.length > 0 ? Tr.t("New Window") : Tr.t("Open") })
         out.push({ id: "sep" })
@@ -481,7 +482,8 @@ Scope {
         if (e.id === "dmag") { magnify = !magnify; Quickshell.execDetached(["lazure-dock-set-hover", magnify ? "on" : "off"]); return }
         if (e.id === "dsettings") { LocalIpc.run(["settings", "openPage", "dock"]); return }
         if (e.id === "open") launch(it)
-        else if (e.id === "win") e.win.activate()
+        else if (e.id === "win") Reveal.activate(e.win)
+        else if (e.id === "expose") LocalIpc.run(["mission", "appOf", winKey(it.wins[0])])
         else if (e.id === "quit") { for (const w of it.wins) w.close() }
         else if (e.id === "hide") {
             const hs = Hyprland.toplevels.values

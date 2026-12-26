@@ -31,7 +31,7 @@ ShaderEffectSource {
     function rebuild() {
         const out = []
         const wsId = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1
-        for (const t of Hyprland.toplevels.values) {
+        if (LocalIpc.openPanel !== "mission") for (const t of Hyprland.toplevels.values) {
             const o = t.lastIpcObject
             if (!o || !t.wayland || o.mapped === false || o.hidden || !o.at || !o.size) continue
             if (!o.workspace || o.workspace.id !== wsId) continue
@@ -97,6 +97,7 @@ ShaderEffectSource {
         }
     }
     Timer { id: evT; interval: 40; onTriggered: wb.refresh() }
+    Connections { target: LocalIpc; enabled: wb.enabledWin; function onOpenPanelChanged() { wb.rebuild(); wb.kick() } }
     Connections {
         target: WinCap
         enabled: wb.enabledWin

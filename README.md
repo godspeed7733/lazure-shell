@@ -31,7 +31,7 @@ The pictures show a personal setup. Its wallpapers, photo and imported icons are
 
 ## What is in it
 
-- **Desktop:** menu bar with app menus, Dock with minimise animation, notch, Control Center, Notification Center, desktop icons and widgets, Mission Control, Stage Manager, Spotlight search, lock screen
+- **Desktop:** menu bar with app menus, Dock with minimise animation, notch, Control Center, Notification Center, desktop icons and widgets, Mission Control, App Exposé, Stage Manager, Spotlight search, lock screen
 - **Windows:** close, minimise and zoom buttons on the left, also for apps that draw none themselves (Spotify, Qt apps), snapping to the screen edges, and an arrange menu when the pointer rests on the green button
 - **Apps:** Files, Photos, Preview, Calendar, Notes, Reminders, Clock, Weather, Calculator, Messages, Activity Monitor, Store (Flathub), Browser, System Settings
 - **Phones and headphones:** LazDrop (works with LocalSend), KDE Connect, AirPods battery and pairing window, iPhone screen mirroring
@@ -96,7 +96,7 @@ NixOS, under `programs.lazure-shell`:
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `users` | `[ ]` | Users who may use the Super shortcuts. Membership of the `input` group lets their programs read all keyboard input. |
+| `users` | `[ ]` | Users who may use the Super shortcuts and the trackpad gestures. Membership of the `input` group lets their programs read all keyboard input. |
 | `openFirewall` | `false` | Opens port 53317 for LazDrop |
 | `kdeconnect.enable` | `true` | Installs KDE Connect and opens its ports |
 | `screenMirroring.enable` | `false` | AirPlay receiver for iPhone screen mirroring |
@@ -138,6 +138,7 @@ To go back to the original icon, delete the file from `~/.local/share/lazure-ico
 | <kbd>Super</kbd> <kbd>Tab</kbd> | Switch apps |
 | <kbd>Super</kbd> <kbd>Q</kbd> / <kbd>M</kbd> / <kbd>H</kbd> | Close, minimise, hide |
 | <kbd>Ctrl</kbd> <kbd>↑</kbd> | Mission Control |
+| <kbd>Ctrl</kbd> <kbd>↓</kbd> | App Exposé: all windows of the current app |
 | <kbd>Ctrl</kbd> <kbd>←</kbd> / <kbd>→</kbd> | Change workspace |
 | <kbd>Ctrl</kbd> <kbd>Super</kbd> + arrows | Snap the window to half the screen |
 | <kbd>Ctrl</kbd> <kbd>Super</kbd> + drag | Move the window |
@@ -145,6 +146,22 @@ To go back to the original icon, delete the file from `~/.local/share/lazure-ico
 | <kbd>Ctrl</kbd> <kbd>Super</kbd> <kbd>Space</kbd> | Emoji |
 | <kbd>Ctrl</kbd> <kbd>Super</kbd> <kbd>T</kbd> | Terminal |
 | <kbd>Ctrl</kbd> <kbd>Super</kbd> <kbd>Q</kbd> | Lock |
+| <kbd>Alt</kbd> <kbd>Super</kbd> <kbd>Esc</kbd> | Force Quit |
+
+## Trackpad gestures
+
+| Gesture | Action |
+| --- | --- |
+| Three fingers up / down | Mission Control / App Exposé |
+| Three fingers sideways | Change workspace |
+| Two fingers in from the right edge | Notification Center |
+| Pinch with four fingers | Launchpad |
+| Spread four fingers | Show the desktop |
+| Pinch with three fingers | Zoom the screen at the pointer |
+| Two fingers sideways in Files | Back and forward |
+| Click with two fingers | Right click |
+
+Each gesture can be turned off in System Settings → Trackpad. Three-finger drag is there too, and moves the other swipes to four fingers.
 
 ## Troubleshooting
 

@@ -130,7 +130,7 @@ in
       hyper = "Super-C-Alt-";
       games = [ "/(?i)minecraft|vinegarhq|sober|roblox|steam_app_|gamescope|lutris|\\.exe$/" ];
       terms = [ "kitty" "foot" "Alacritty" "com.mitchellh.ghostty" "org.wezfurlong.wezterm" "org.gnome.Console" ];
-      spaces = { "C-up" = "${hyper}up"; "C-left" = "${hyper}left"; "C-right" = "${hyper}right"; }
+      spaces = { "C-up" = "${hyper}up"; "C-down" = "${hyper}down"; "C-left" = "${hyper}left"; "C-right" = "${hyper}right"; }
         // lib.listToAttrs (lib.concatMap (n: [
           (lib.nameValuePair "C-${n}" "${hyper}${n}")
           (lib.nameValuePair "C-Shift-${n}" "${hyper}Shift-${n}")

@@ -93,6 +93,62 @@ Scope {
         } }
     }
 
+    property var openGroups: ({})
+    function groupKey(n) { return (n.desktopEntry || n.appName || "").toString().toLowerCase().replace(/\.desktop$/, "") }
+    function setGroup(k, on) { const o = Object.assign({}, openGroups); o[k] = on; openGroups = o }
+    readonly property var rows: {
+        const g = {}, order = [], out = []
+        const at = n => { const t = times[n.id]; return t ? t.getTime() : Infinity }
+        for (const n of list) {
+            if (!n) continue
+            const k = groupKey(n)
+            if (!g[k]) { g[k] = []; order.push(k) }
+            g[k].push(n)
+        }
+        for (const k of order) g[k].sort((a, b) => at(b) - at(a) || b.id - a.id)
+        order.sort((a, b) => at(g[b][0]) - at(g[a][0]) || g[b][0].id - g[a][0].id)
+        for (const k of order) {
+            const ns = g[k], open = ns.length > 1 && openGroups[k] === true
+            if (open) out.push({ id: "h" + k, n: null, key: k, name: ns[0].appName || "", more: 0, ns: ns })
+            for (const n of open ? ns : ns.slice(0, 1)) out.push({ id: "n" + n.id, n: n, key: k, more: open ? 0 : ns.length - 1, ns: open ? [n] : ns })
+        }
+        return out
+    }
+    readonly property var rowIds: rows.map(r => r.id)
+    readonly property var rowMap: { const o = {}; for (const r of rows) o[r.id] = r; return o }
+
+    function buttons(n) {
+        const a = []
+        if (n && n.actions) for (const x of n.actions) if (x.identifier !== "default" && (x.text || "") !== "") a.push(x)
+        return a.slice(0, 3)
+    }
+    component Buttons: Row {
+        id: bs
+        property var n: null
+        property real room: 200
+        readonly property var acts: nc.buttons(n)
+        signal used()
+        spacing: 6
+        Repeater {
+            model: bs.acts.length
+            Rectangle {
+                id: ab
+                required property int index
+                readonly property var a: bs.acts[index] || null
+                width: Math.min(abT.implicitWidth + 24, (bs.room - 6 * (bs.acts.length - 1)) / bs.acts.length); height: 26; radius: 13
+                color: Qt.rgba(1, 1, 1, abMa.pressed ? 0.34 : (abMa.containsMouse ? 0.26 : 0.16))
+                Text {
+                    id: abT
+                    anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 16)
+                    elide: Text.ElideRight; textFormat: Text.PlainText
+                    text: ab.a ? ab.a.text : ""; color: Theme.glassFg
+                    font.family: Theme.font; font.pixelSize: Theme.tCallout; font.weight: Font.DemiBold
+                }
+                MouseArea { id: abMa; anchors.fill: parent; hoverEnabled: true; onClicked: { const a = ab.a; bs.used(); if (a) a.invoke() } }
+            }
+        }
+    }
+
     function iconFor(n) {
         if (!n) return ""
         if (n.image && n.image !== "") return n.image
@@ -152,7 +208,7 @@ Scope {
     function syncBadges() {
         const cnt = {}
         for (const n of list) {
-            const k = (n.desktopEntry || n.appName || "").toString().toLowerCase().replace(/\.desktop$/, "")
+            const k = groupKey(n)
             if (k === "") continue
             cnt[k] = (cnt[k] || 0) + 1
         }
@@ -165,11 +221,46 @@ Scope {
         badged = cnt
     }
 
+    property real pull: -1
+    property real pull0: 0
+    Connections {
+        target: Trackpad
+        function onEdgeBegin(open) {
+            if (open === nc.shown || (open && !Trackpad.on("notifications"))) return
+            pullAnim.stop()
+            nc.pull0 = nc.pull = open ? 0 : 1
+            if (open) nc.open()
+        }
+        function onEdgeMove(mm) { if (nc.pull >= 0 && !pullAnim.running) nc.pull = Math.max(0, Math.min(1, nc.pull0 + (nc.pull0 === 0 ? mm : -mm) / 28)) }
+        function onEdgeEnd(v) {
+            if (nc.pull < 0 || pullAnim.running) return
+            const go = Math.abs(v) > 80 ? v > 0 : (nc.pull0 === 0 ? nc.pull > 0.4 : nc.pull < 0.6)
+            pullAnim.to = go === (nc.pull0 === 0) ? 1 : 0
+            pullAnim.start()
+        }
+    }
+    NumberAnimation {
+        id: pullAnim
+        target: nc; property: "pull"; duration: 260; easing.type: Easing.OutCubic
+        onFinished: { if (nc.pull < 0.5) nc.shown = false; nc.pull = -1 }
+    }
+    PanelWindow {
+        visible: nc.pull >= 0
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "trackpad-shield"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    }
+
     function open() {
         banners = []
+        openGroups = ({})
         shown = true
     }
     onShownChanged: {
+        Trackpad.panelOpen = shown
         LocalIpc.setOpen("notifcenter", shown)
         if (shown) grabTimer.restart()
         else { grab.active = false; closedAt = Date.now() }
@@ -233,8 +324,9 @@ Scope {
                     required property var modelData
                     readonly property var nobj: modelData ? modelData.n : null
                     readonly property bool crit: nobj ? nobj.urgency === NotificationUrgency.Critical : false
+                    readonly property bool acts: nc.buttons(nobj).length > 0
                     width: bcol.width
-                    height: 78
+                    height: acts ? 114 : 78
                     radius: 22
                     hovered: bma.containsMouse
 
@@ -258,17 +350,18 @@ Scope {
                     Timer { running: bn.gone; interval: 260; onTriggered: nc.finalDrop(bn.key) }
 
                     Timer {
-                        running: !bma.containsMouse
+                        running: !bnHov.hovered
                         interval: bn.crit ? 12000 : 5000
                         onTriggered: nc.dropBanner(bn.key)
                     }
+                    HoverHandler { id: bnHov }
                     Connections {
                         target: bn.nobj
                         function onClosed() { nc.dropBanner(bn.key) }
                     }
 
                     Image {
-                        x: 14; anchors.verticalCenter: parent.verticalCenter
+                        x: 14; y: 17
                         width: 44; height: 44
                         source: nc.iconFor(bn.nobj)
                         sourceSize: Qt.size(88, 88)
@@ -278,7 +371,7 @@ Scope {
                     }
                     Column {
                         x: 70; width: parent.width - 70 - 40
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: (78 - height) / 2
                         spacing: 2
                         Text {
                             width: parent.width
@@ -311,11 +404,12 @@ Scope {
                         hoverEnabled: true
                         onClicked: nc.activate(bn.nobj, bn.key)
                     }
+                    Buttons { x: 70; y: 76; room: parent.width - 70 - 14; n: bn.nobj; onUsed: nc.dropBanner(bn.key) }
                     Rectangle {
                         anchors.right: parent.right; anchors.rightMargin: 10
                         anchors.top: parent.top; anchors.topMargin: 10
                         width: 22; height: 22; radius: 11
-                        visible: bma.containsMouse || xma.containsMouse
+                        visible: bnHov.hovered
                         color: xma.containsMouse ? Theme.danger : Qt.rgba(0.15, 0.15, 0.17, 0.85)
                         Icon { anchors.centerIn: parent; name: "close"; size: 12; reactive: false; color: "white" }
                         MouseArea {
@@ -334,8 +428,8 @@ Scope {
         id: win
         visible: nc.shown || panel.opacity > 0.01
         anchors { top: true; right: true }
-        margins { top: 38; right: 12 }
-        implicitWidth: nc.wg ? nc.wg.ncW : 336
+        margins { top: 38 }
+        implicitWidth: (nc.wg ? nc.wg.ncW : 336) + 12
         implicitHeight: (win.screen ? win.screen.height : 1080) - 38 - 12
         mask: Region { item: hit }
         color: "transparent"
@@ -366,20 +460,21 @@ Scope {
             screenX: win.screen ? win.screen.x : 0; screenY: win.screen ? win.screen.y : 0
         }
 
-        Item { id: hit; width: win.width; height: Math.min(win.height, pcol.height) }
+        Item { id: hit; width: panel.width; height: Math.min(win.height, pcol.height) }
         Item {
             id: panel
-            anchors.fill: parent
+            width: parent.width - 12; height: parent.height
+            x: nc.pull >= 0 ? (1 - nc.pull) * (width + 14) : 0
             property bool lensCtx: true
             property real glassVeil: Theme.reduceTransparency ? 0 : Math.max(0.7, Theme.glassVeil)
             property var lensSrc: Theme.refractWin ? wbd : backdrop
-            property real lensBaseX: (win.screen ? win.screen.width : 1920) - 12 - win.width
+            property real lensBaseX: (win.screen ? win.screen.width : 1920) - win.width + panel.x
             property real lensBaseY: 38
-            opacity: nc.shown ? 1 : 0
-            scale: nc.shown ? 1 : 0.95
+            opacity: nc.pull >= 0 ? (nc.pull > 0 ? 1 : 0) : nc.shown ? 1 : 0
+            scale: nc.pull >= 0 || nc.shown ? 1 : 0.95
             transformOrigin: Item.TopRight
-            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on scale { SpringAnimation { spring: Theme.springK; damping: Theme.springDamp; epsilon: 0.0005 } }
+            Behavior on opacity { enabled: nc.pull < 0; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on scale { enabled: nc.pull < 0; SpringAnimation { spring: Theme.springK; damping: Theme.springDamp; epsilon: 0.0005 } }
 
             Flickable {
                 anchors.fill: parent
@@ -450,18 +545,31 @@ Scope {
                         boundsBehavior: Theme.bounce
                         interactive: contentHeight > 340
                         enabled: !nc.clearing
-                        model: server.trackedNotifications
+                        model: ScriptModel { values: nc.rowIds }
 
-                        displaced: Transition { NumberAnimation { properties: "y"; duration: 220; easing.type: Easing.OutCubic } }
+                        displaced: Transition {
+                            NumberAnimation { properties: "y"; duration: 260; easing.type: Easing.OutCubic }
+                            NumberAnimation { properties: "opacity,scale"; to: 1; duration: 160 }
+                        }
+                        add: Transition {
+                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 220 }
+                            NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.dur(320); easing.type: Theme.ease(Easing.OutBack) }
+                        }
 
                         delegate: Item {
                             id: row
-                            required property var modelData
+                            required property string modelData
                             required property int index
+                            property var info: ({ n: null, key: "", more: 0, ns: [] })
+                            readonly property var live: nc.rowMap[modelData]
+                            onLiveChanged: if (live) info = live
+                            readonly property var n: info.n
+                            readonly property bool head: modelData[0] === "h"
+                            readonly property real cardH: head ? 28 : nc.buttons(n).length > 0 ? 104 : 70
                             width: ListView.view.width
                             property bool leaving: false
                             property bool bulk: false
-                            height: leaving ? 0 : 70
+                            height: leaving ? 0 : cardH + (info.more > 0 ? 8 : 0)
                             Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
                             clip: leaving
                             function leave() {
@@ -476,7 +584,7 @@ Scope {
                                 }
                                 ScriptAction { script: if (!row.bulk) row.leaving = true }
                                 PauseAnimation { duration: 210 }
-                                ScriptAction { script: { if (!row.bulk && row.modelData) row.modelData.dismiss() } }
+                                ScriptAction { script: { if (!row.bulk && row.live) for (const n of Array.from(row.info.ns)) if (n) n.dismiss() } }
                             }
                             Connections {
                                 target: nc
@@ -485,9 +593,43 @@ Scope {
                             Timer { id: staggerT; interval: Math.max(0, Math.min(Math.round((row.y - nlist.contentY) / 74), 5)) * 45; onTriggered: row.leave() }
 
                             Item {
-                            id: card
-                            width: parent.width; height: 70
+                                visible: row.head
+                                width: parent.width; height: 28
+                                Text {
+                                    x: 12; anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - 24 - lessR.width - 8; elide: Text.ElideRight
+                                    text: row.head ? row.info.name || "" : ""
+                                    color: Theme.glassFg; font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.Bold
+                                }
+                                Row {
+                                    id: lessR
+                                    anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 6
+                                    Rectangle {
+                                        width: lessT.implicitWidth + 20; height: 22; radius: 11
+                                        color: Qt.rgba(1, 1, 1, lessMa.containsMouse ? 0.26 : 0.16)
+                                        Text { id: lessT; anchors.centerIn: parent; text: Tr.t("Show Less"); color: Theme.glassFg; font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.DemiBold }
+                                        MouseArea { id: lessMa; anchors.fill: parent; hoverEnabled: true; onClicked: nc.setGroup(row.info.key, false) }
+                                    }
+                                    Rectangle {
+                                        width: 22; height: 22; radius: 11
+                                        color: gxMa.containsMouse ? Theme.danger : Qt.rgba(1, 1, 1, 0.16)
+                                        Icon { anchors.centerIn: parent; name: "close"; size: 12; reactive: false; color: "white" }
+                                        MouseArea { id: gxMa; anchors.fill: parent; hoverEnabled: true; onClicked: { const g = row.info; nc.setGroup(g.key, false); for (const n of Array.from(g.ns)) if (n) n.dismiss() } }
+                                    }
+                                }
+                            }
 
+                            Item {
+                            id: card
+                            visible: !row.head
+                            width: parent.width; height: row.cardH
+
+                            Item {
+                                visible: row.info.more > 0
+                                x: 12; y: parent.height; width: parent.width - 24; height: 6; clip: true
+                                Rectangle { y: -30; width: parent.width; height: 36; radius: 16; color: Qt.rgba(1, 1, 1, 0.2) }
+                            }
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 18
@@ -496,9 +638,9 @@ Scope {
                                 Behavior on opacity { NumberAnimation { duration: 100 } }
                             }
                             Image {
-                                x: 12; anchors.verticalCenter: parent.verticalCenter
+                                x: 12; y: 16
                                 width: 38; height: 38
-                                source: nc.iconFor(row.modelData)
+                                source: row.head ? "" : nc.iconFor(row.n)
                                 sourceSize: Qt.size(76, 76)
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
@@ -506,7 +648,7 @@ Scope {
                             }
                             Column {
                                 x: 60; width: parent.width - 60 - 36
-                                anchors.verticalCenter: parent.verticalCenter
+                                y: (70 - height) / 2
                                 spacing: 1
                                 Row {
                                     width: parent.width
@@ -514,12 +656,12 @@ Scope {
                                     Text {
                                         width: Math.min(implicitWidth, parent.width - 70)
                                         elide: Text.ElideRight
-                                        text: row.modelData ? (row.modelData.appName || "") : ""
+                                        text: row.n ? (row.n.appName || "") : ""
                                         color: Theme.glassFg2
                                         font.family: Theme.font; font.pixelSize: Theme.tSubhead; font.weight: Font.Medium
                                     }
                                     Text {
-                                        text: nc.ago(row.modelData)
+                                        text: nc.ago(row.n)
                                         color: Theme.glassFg2
                                         opacity: 0.8
                                         font.family: Theme.font; font.pixelSize: Theme.tSubhead
@@ -528,14 +670,14 @@ Scope {
                                 Text {
                                     width: parent.width
                                     elide: Text.ElideRight
-                                    text: row.modelData ? row.modelData.summary : ""
+                                    text: row.n ? row.n.summary : ""
                                     color: Theme.glassFg
                                     font.family: Theme.font; font.pixelSize: Theme.tBody; font.weight: Font.DemiBold
                                 }
                                 Text {
                                     width: parent.width
                                     elide: Text.ElideRight
-                                    text: row.modelData ? row.modelData.body : ""
+                                    text: row.n ? row.n.body : ""
                                     color: Theme.glassFg
                                     opacity: 0.85
                                     font.family: Theme.font; font.pixelSize: Theme.tCallout
@@ -545,7 +687,14 @@ Scope {
                                 id: rma
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: nc.activate(row.modelData, -1)
+                                onClicked: { if (row.info.more > 0) nc.setGroup(row.info.key, true); else nc.activate(row.n, -1) }
+                            }
+                            Buttons { x: 60; y: 68; room: parent.width - 60 - 12; n: row.n }
+                            Text {
+                                visible: row.info.more > 0 && !rma.containsMouse && !rxma.containsMouse
+                                anchors.right: parent.right; anchors.rightMargin: 14; y: 14
+                                text: "+" + row.info.more; color: Theme.glassFg2
+                                font.family: Theme.font; font.pixelSize: Theme.tCallout; font.weight: Font.Bold
                             }
                             Rectangle {
                                 anchors.right: parent.right; anchors.rightMargin: 10

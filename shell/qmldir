@@ -46,6 +46,7 @@ TitleBars 1.0 TitleBars.qml
 BtPair 1.0 BtPair.qml
 OSD 1.0 OSD.qml
 Screenshot 1.0 Screenshot.qml
+Markup 1.0 Markup.qml
 Lock 1.0 Lock.qml
 Backdrop 1.0 Backdrop.qml
 Widgets 1.0 Widgets.qml
@@ -76,6 +77,9 @@ LockPlayer 1.0 LockPlayer.qml
 LockPlayerBg 1.0 LockPlayerBg.qml
 GameMode 1.0 GameMode.qml
 Notch 1.0 Notch.qml
+singleton Rec 1.0 Rec.qml
+singleton Trackpad 1.0 Trackpad.qml
+ForceQuit 1.0 ForceQuit.qml
 Genie 1.0 Genie.qml
 Arrange 1.0 Arrange.qml
 ArrangeWin 1.0 ArrangeWin.qml
@@ -151,6 +155,8 @@ Welcome 1.0 Welcome.qml
 singleton LocalIpc 1.0 LocalIpc.qml
 singleton Stage 1.0 Stage.qml
 StageStrip 1.0 StageStrip.qml
+singleton Reveal 1.0 Reveal.qml
+RevealZone 1.0 RevealZone.qml
 singleton WinCap 1.0 WinCap.qml
 BarBlur 1.0 BarBlur.qml
 FeatherBlur 1.0 FeatherBlur.qml

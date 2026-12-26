@@ -99,7 +99,8 @@ Scope {
         if (!active) return
         const a = apps[sel]
         end()
-        if (a) Hyprland.dispatch("focuswindow address:" + addr(a.address))
+        if (a && Reveal.on) Reveal.restore(addr(a.address))
+        else if (a) Hyprland.dispatch("focuswindow address:" + addr(a.address))
     }
 
     Timer { id: revealTimer; interval: 150; onTriggered: if (root.active) root.revealed = true }

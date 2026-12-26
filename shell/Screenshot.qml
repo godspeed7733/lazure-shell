@@ -14,6 +14,7 @@ Scope {
     property int pendingDelay: 0
 
     property string lastPath: ""
+    property string lastImage: ""
     property bool thumb: false
     readonly property bool thumbAlive: thumb || thumbFade.running
     readonly property bool barAlive: bar || barFade.running
@@ -37,7 +38,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = text.trim()
-                if (p !== "") { Theme.sound("screenshot"); s.showThumb(p) }
+                if (p !== "") { Theme.sound("screenshot"); s.showThumb(p, p) }
             }
         }
     }
@@ -208,8 +209,8 @@ Scope {
         }
     }
 
-    function showThumb(path) {
-        lastPath = path
+    function showThumb(path, image) {
+        lastPath = path; lastImage = image
         thumb = false
         thumb = true
         thumbT.restart()
@@ -228,6 +229,7 @@ Scope {
         function region(): void { s.capture("region", 0) }
         function window(): void { s.capture("window", 0) }
         function toolbar(): void { s.bar = !s.bar }
+        function recorded(path: string, image: string): void { s.showThumb(path, image) }
     }
 
     LazyLoader {
@@ -406,11 +408,17 @@ Scope {
                     Image {
                         anchors.fill: parent
                         anchors.margins: 6
-                        source: "file://" + s.lastPath
+                        source: "file://" + s.lastImage
                         fillMode: Image.PreserveAspectFit
                         sourceSize: Qt.size(400, 280)
                         asynchronous: true
                         cache: false
+                    }
+                    Rectangle {
+                        visible: s.lastImage !== s.lastPath
+                        anchors.centerIn: parent
+                        width: 40; height: 40; radius: 20; color: Qt.rgba(0, 0, 0, 0.5)
+                        Icon { anchors.centerIn: parent; name: "playFill"; size: 17; color: "white"; reactive: false }
                     }
                 }
 
@@ -435,7 +443,7 @@ Scope {
                     }
                     onClicked: {
                         if (moved) return
-                        Quickshell.execDetached(["xdg-open", s.lastPath])
+                        LocalIpc.run(["markup", "open", s.lastPath])
                         s.thumb = false
                     }
                 }
